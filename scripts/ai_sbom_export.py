@@ -84,7 +84,7 @@ def document(scope, packages, relations, evidence_sha, created=None):
         relationships.append({"spdxElementId": a, "relationshipType": kind, "relatedSpdxElement": b})
     return {"spdxVersion": "SPDX-2.3", "dataLicense": "CC0-1.0", "SPDXID": "SPDXRef-DOCUMENT",
             "name": "Zephyr Embedded AI Studio " + scope + " candidate inventory",
-            "documentNamespace": "https://github.com/niwantha33/zephyr-eclipse-workbench-community/spdx/" + str(uuid.uuid4()),
+            "documentNamespace": "https://github.com/niwantha33/zephyr-eclipse-workbench-public/spdx/" + str(uuid.uuid4()),
             "creationInfo": {"created": created or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                              "creators": ["Tool: Zephyr-Embedded-AI-Studio"]},
             "comment": "Partial candidate inventory; not a validated complete SBOM or licence approval. "

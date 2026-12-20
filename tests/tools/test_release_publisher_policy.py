@@ -64,7 +64,7 @@ class ReleasePublisherPolicyTests(unittest.TestCase):
         self.assertIn('*) exit "$status"', commands)
         self.assertIn('qualifier = stamp', commands)
         self.assertIn('previous is not None', commands)
-        self.assertIn("github.repository == 'niwantha33/zephyr-eclipse-workbench-community'",
+        self.assertIn("github.repository == 'niwantha33/zephyr-eclipse-workbench-public'",
                       self.publisher['jobs']['publish']['if'])
 
     def test_first_publication_is_separately_approved_and_has_no_legacy_parent(self):
@@ -110,6 +110,49 @@ class ReleasePublisherPolicyTests(unittest.TestCase):
         self.assertIn("scripts/verify_site.py --site", commands)
         upload = next(s for s in publish["steps"] if "upload-pages-artifact@" in s.get("uses", ""))
         self.assertEqual(upload["with"]["path"], "${{ runner.temp }}/community-pages")
+
+    def test_public_pages_automatically_follows_successful_qualified_publication(self):
+        jobs = self.publisher["jobs"]
+        deploy = jobs["deploy_pages"]
+        self.assertEqual(deploy["needs"], "publish")
+        self.assertEqual(deploy["if"], "${{ needs.publish.result == 'success' }}")
+        self.assertEqual(deploy["uses"], "./.github/workflows/pages.yml")
+        self.assertEqual(deploy["with"], {"qualified_publisher": True})
+        self.assertEqual(deploy["permissions"],
+                         {"contents": "read", "pages": "write", "id-token": "write"})
+        pages = yaml.safe_load((ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8"))
+        triggers = pages.get("on", pages.get(True))
+        self.assertIn("workflow_call", triggers)
+        self.assertIs(triggers["workflow_call"]["inputs"]["qualified_publisher"]["default"], False)
+        condition = pages["jobs"]["publish"]["if"]
+        self.assertIn("(github.event_name == 'push' && inputs.qualified_publisher == true)", condition)
+        self.assertIn("github.ref == 'refs/heads/main'", condition)
+        self.assertIn("github.repository == 'niwantha33/zephyr-eclipse-workbench-public'", condition)
+        self.assertNotIn("pull_request", condition)
+        commands = "\n".join(s.get("run", "") for s in pages["jobs"]["publish"]["steps"])
+        self.assertIn('--source "$GITHUB_SHA"', commands)
+        self.assertIn('refs/remotes/origin/main', commands)
+        self.assertIn('refs/heads/updates', commands)
+        self.assertIn('verify-https', commands)
+
+    def test_public_update_client_and_download_links_use_same_repository(self):
+        repository = "niwantha33/zephyr-eclipse-workbench-public"
+        java_root = ROOT / "plugins"
+        core = java_root / "io.github.niwantha33.zew.core/src/io/github/niwantha33/zew/core"
+        ui = java_root / "io.github.niwantha33.zew.ui/src/io/github/niwantha33/zew/ui"
+        transport = (core / "GitHubUpdates.java").read_text(encoding="utf-8")
+        self.assertIn("https://api.github.com/repos/" + repository + "/contents/", transport)
+        self.assertIn('fetch("channel.properties", "updates",', transport)
+        self.assertIn("manifest.revision()", transport)
+        for path in (ui / "UpdateConnection.java", ui / "VersionHandler.java",
+                     ROOT / "README.md", ROOT / "docs/index.html", ROOT / "docs/FRESH_INSTALL.md",
+                     ROOT / "scripts/prepare_community_installer.py"):
+            source = path.read_text(encoding="utf-8")
+            self.assertNotIn("zephyr-eclipse-workbench-community", source, str(path))
+            self.assertIn("zephyr-eclipse-workbench-public", source, str(path))
+        self.assertIn("https://niwantha33.github.io/zephyr-eclipse-workbench-public/updates/",
+                      (ROOT / "scripts/prepare_community_installer.py").read_text(encoding="utf-8"))
+        self.assertEqual(self.publisher["jobs"]["publish"]["if"].count(repository), 1)
 
     def test_windows_build_is_exact_sha_and_has_no_qualification_bypass(self):
         job = self.publisher["jobs"]["windows_firmware_qualification"]

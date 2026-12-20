@@ -16,7 +16,7 @@ SHA = re.compile(r"[a-f0-9]{40}\Z")
 HASH = re.compile(r"[a-f0-9]{64}\Z")
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+\.[0-9]{8,14}\Z")
 MEMBER = re.compile(r"(?:p2\.index|(?:content|artifacts)\.(?:jar|xml|xml\.xz)|(?:plugins|features)/[A-Za-z0-9_.-]+\.jar)\Z")
-URL = "https://niwantha33.github.io/zephyr-eclipse-workbench-community/updates/"
+URL = "https://niwantha33.github.io/zephyr-eclipse-workbench-public/updates/"
 
 
 def git(repo, *args):

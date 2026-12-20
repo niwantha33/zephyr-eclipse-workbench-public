@@ -28,7 +28,7 @@ public final class VersionHandler extends AbstractHandler {
                 + "\nRelease type: Development preview"
                 + "\n\nEclipse Platform: " + (eclipse == null ? "Unknown" : eclipse.getVersion())
                 + "\nJava: " + System.getProperty("java.version", "Unknown")
-                + "\n\nUpdate source: GitHub / niwantha33/zephyr-eclipse-workbench-community / updates"
+                + "\n\nUpdate source: GitHub / niwantha33/zephyr-eclipse-workbench-public / updates"
                 + "\nAutomatic checks: " + (!preferences.getBoolean(UpdateConnection.CONFIGURED) ? "Connection not configured"
                         : preferences.getBoolean(UpdateConnection.AUTO) ? "Enabled" : "Disabled")
                 + "\nLatest version at last successful check: " + (latest.isBlank() ? "Not checked" : latest)

@@ -241,7 +241,7 @@ jobs:
   publish:
     name: Publish exact qualified release (write token only at push)
     needs: [build_and_verify, windows_firmware_qualification]
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build_and_verify.result == 'success' && needs.windows_firmware_qualification.result == 'success' && github.repository == 'niwantha33/zephyr-eclipse-workbench-community' && toJSON(github.event.repository.private) == 'false' && vars.ZEW_PUBLICATION_APPROVED == 'true' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build_and_verify.result == 'success' && needs.windows_firmware_qualification.result == 'success' && github.repository == 'niwantha33/zephyr-eclipse-workbench-public' && toJSON(github.event.repository.private) == 'false' && vars.ZEW_PUBLICATION_APPROVED == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -306,7 +306,7 @@ jobs:
             echo "Main advanced since this build; a newer workflow will publish it."
             exit 1
           }
-          # The publication job runs only in the public community repository.
+          # The publication job runs only in the designated public repository.
           # A missing ref is distinct from a failed network/authentication query.
           RELEASE_ROOT="$RUNNER_TEMP/zephyr-p2-updates"
           test ! -e "$RELEASE_ROOT"
@@ -435,7 +435,7 @@ jobs:
           trap 'rm -f "$ASKPASS"' EXIT
           # Recheck main immediately before the non-force push. A concurrent
           # first publisher with a different root cannot overwrite the ref.
-          test "$GITHUB_REPOSITORY" = niwantha33/zephyr-eclipse-workbench-community
+          test "$GITHUB_REPOSITORY" = niwantha33/zephyr-eclipse-workbench-public
           git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
           test "$(git rev-parse refs/remotes/origin/main)" = "$GITHUB_SHA"
           GIT_ASKPASS="$ASKPASS" git -c credential.helper= -C "$RUNNER_TEMP/zephyr-p2-updates" push "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/updates
@@ -457,7 +457,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_REPOSITORY" = niwantha33/zephyr-eclipse-workbench-community
+          test "$GITHUB_REPOSITORY" = niwantha33/zephyr-eclipse-workbench-public
           git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
           test "$(git rev-parse refs/remotes/origin/main)" = "$GITHUB_SHA"
           assets="$RUNNER_TEMP/community-install/downloads"
@@ -484,3 +484,15 @@ jobs:
             # Isolated first-channel staging directory, created by this job.
             rm -rf -- "$ROOT"
           fi
+
+  deploy_pages:
+    name: Deploy qualified public update site
+    needs: publish
+    if: ${{ needs.publish.result == 'success' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      qualified_publisher: true
