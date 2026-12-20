@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Publish marketing website
+
+on:
+  pull_request:
+    paths:
+      - docs/index.html
+      - docs/marketing.css
+      - docs/marketing.js
+      - docs/marketing-icon.svg
+      - .github/workflows/pages.yml
+  push:
+    branches: [main]
+    paths:
+      - docs/index.html
+      - docs/marketing.css
+      - docs/marketing.js
+      - docs/marketing-icon.svg
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketing-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate static website
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Validate marketing assets and catalogue
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from xml.etree import ElementTree
+
+          root = Path("docs")
+          page = (root / "index.html").read_text(encoding="utf-8")
+          css = (root / "marketing.css").read_text(encoding="utf-8")
+          js = (root / "marketing.js").read_text(encoding="utf-8")
+
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.rows = 0
+                  self.refs = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "tr" and "data-status" in attrs:
+                      self.rows += 1
+                      assert attrs["data-status"] in ("Preview", "Limited", "Roadmap")
+                  if tag in ("link", "script"):
+                      self.refs.append(attrs.get("href") or attrs.get("src"))
+
+          parsed = Page()
+          parsed.feed(page)
+          assert parsed.rows >= 40, f"Expected full feature table, found {parsed.rows}"
+          for ref in parsed.refs:
+              if ref and ref.startswith("./"):
+                  assert (root / ref[2:]).is_file(), ref
+          assert "#feature-rows" in js
+          assert ".feature-table" in css
+          ElementTree.parse(root / "marketing-icon.svg")
+          print(f"Marketing site OK: {parsed.rows} feature rows, local assets resolved")
+          PY
+
+  publish:
+    name: Deploy GitHub Pages
+    # Owner opt-in after REL-06; validation still runs in private development.
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'niwantha33/zephyr-eclipse-workbench-community' && toJSON(github.event.repository.private) == 'false' && vars.ZEW_PUBLICATION_APPROVED == 'true' }}
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Assemble exact qualified community p2 site and curated website
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/updates:refs/remotes/origin/updates
+          git worktree add --detach "$RUNNER_TEMP/pages-channel" refs/remotes/origin/updates
+          python3 scripts/prepare_community_installer.py stage --repo "$RUNNER_TEMP/pages-channel" --source "$GITHUB_SHA" --output "$RUNNER_TEMP/pages-package"
+          python3 scripts/verify_site.py --site "$RUNNER_TEMP/pages-package/updates"
+          mkdir "$RUNNER_TEMP/community-pages"
+          cp docs/index.html docs/marketing.css docs/marketing.js docs/marketing-icon.svg "$RUNNER_TEMP/community-pages/"
+          cp -a "$RUNNER_TEMP/pages-package/updates" "$RUNNER_TEMP/community-pages/updates"
+          touch "$RUNNER_TEMP/community-pages/.nojekyll"
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          test "$(git rev-parse refs/remotes/origin/main)" = "$GITHUB_SHA"
+          test "$(git ls-remote --exit-code --heads origin refs/heads/updates | cut -f1)" = "$(git -C "$RUNNER_TEMP/pages-channel" rev-parse HEAD)"
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+      - name: Upload static website
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: ${{ runner.temp }}/community-pages
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+      - name: Verify anonymous HTTPS p2 bytes after deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare_community_installer.py verify-https --site "$RUNNER_TEMP/community-pages/updates"

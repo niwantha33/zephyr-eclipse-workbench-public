@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "observed_date": "2026-12-03",
+  "updates_commit": "03aceb021c162f7a7fc9ebe9b39dc80d3ca34b95",
+  "total_versions": 318,
+  "layout_verified_versions": 318,
+  "release_files": 2544,
+  "previous_preview_separate_version": "0.1.21.20261028221324",
+  "samples": [
+    {
+      "version": "0.1.14.198002010000",
+      "git_blobs": {
+        "feature": "09c20fb29dfb7ee024370a99162d453947eb1a94",
+        "core": "9af526f53d5b212c92a884dceeb8844042bb18db",
+        "ui": "b7a36a0bddcc632289782488aed44d7e4eb75c8d"
+      },
+      "member_counts": {
+        "feature": 3,
+        "core": 22,
+        "ui": 70
+      },
+      "ui_cache_members": 6,
+      "feature_core_cache_members": 0,
+      "all_member_crc_and_length_verified": true,
+      "license_filename_in_all_product_jars": true,
+      "dedicated_notice_files_observed": false,
+      "queried_vendor_or_native_indicator_count": 0,
+      "review_asset_path_groups": []
+    },
+    {
+      "version": "0.1.21.20261030205748",
+      "git_blobs": {
+        "feature": "5647aad539306c0843787aa65e33606c6aa15295",
+        "core": "b1ef290244519f94fcbf15087cd6bde872286e17",
+        "ui": "ba2bb583097b5591d006a6fed81342719c14a42e"
+      },
+      "member_counts": {
+        "feature": 3,
+        "core": 101,
+        "ui": 159
+      },
+      "ui_cache_members": 13,
+      "feature_core_cache_members": 0,
+      "all_member_crc_and_length_verified": true,
+      "license_filename_in_all_product_jars": true,
+      "dedicated_notice_files_observed": false,
+      "queried_vendor_or_native_indicator_count": 0,
+      "review_asset_path_groups": [
+        "graphics",
+        "timeline"
+      ]
+    },
+    {
+      "version": "0.1.21.20261106165501",
+      "git_blobs": {
+        "feature": "d64dcdc887755dc80aad6a1ee4ac7d7fc591f1bc",
+        "core": "dfbb95710efb39172e89f0391bd5dec6a00f4f8c",
+        "ui": "0dfc42599baa83b313447af8e5212ae61e599f67"
+      },
+      "member_counts": {
+        "feature": 3,
+        "core": 203,
+        "ui": 330
+      },
+      "ui_cache_members": 28,
+      "feature_core_cache_members": 0,
+      "all_member_crc_and_length_verified": true,
+      "license_filename_in_all_product_jars": true,
+      "dedicated_notice_files_observed": false,
+      "queried_vendor_or_native_indicator_count": 0,
+      "review_asset_path_groups": [
+        "graphics",
+        "timeline"
+      ]
+    },
+    {
+      "version": "0.1.21.20261124074242",
+      "git_blobs": {
+        "feature": "e5adbdc606a878042187adeedc956a1e12256d2e",
+        "core": "3ecd7b535faa0be52d32ea7eb7e30c269c232d10",
+        "ui": "7da2c54b354d5235a705e40b3292a46f5e829031"
+      },
+      "member_counts": {
+        "feature": 3,
+        "core": 270,
+        "ui": 582
+      },
+      "ui_cache_members": 48,
+      "feature_core_cache_members": 0,
+      "all_member_crc_and_length_verified": true,
+      "license_filename_in_all_product_jars": true,
+      "dedicated_notice_files_observed": false,
+      "queried_vendor_or_native_indicator_count": 0,
+      "review_asset_path_groups": [
+        "graphics",
+        "timeline",
+        "quick-help"
+      ]
+    },
+    {
+      "version": "0.1.21.20261201200334",
+      "git_blobs": {
+        "feature": "55acc2a885dfb252730540ea481900b618f155fa",
+        "core": "7aff3865fe5ae0d94aa18e346681a843da65dfe7",
+        "ui": "a36626bd7fb6f993b3b1d283ee8198ee6eec1963"
+      },
+      "member_counts": {
+        "feature": 3,
+        "core": 276,
+        "ui": 614
+      },
+      "ui_cache_members": 50,
+      "feature_core_cache_members": 0,
+      "all_member_crc_and_length_verified": true,
+      "license_filename_in_all_product_jars": true,
+      "dedicated_notice_files_observed": false,
+      "queried_vendor_or_native_indicator_count": 0,
+      "review_asset_path_groups": [
+        "graphics",
+        "timeline",
+        "quick-help",
+        "hardware-ui"
+      ]
+    },
+    {
+      "version": "0.1.21.20261202130230",
+      "git_blobs": {
+        "feature": "50b8a2dced33c7c98c72a19948c5bf206abca677",
+        "core": "c62301e9b6eeefb7435c32cdc380d7001139ba6a",
+        "ui": "d78955d9b6a31d43fc9bb94d6840d3abaca9bd0b"
+      },
+      "member_counts": {
+        "feature": 3,
+        "core": 276,
+        "ui": 564
+      },
+      "ui_cache_members": 0,
+      "feature_core_cache_members": 0,
+      "all_member_crc_and_length_verified": true,
+      "license_filename_in_all_product_jars": true,
+      "dedicated_notice_files_observed": false,
+      "queried_vendor_or_native_indicator_count": 0,
+      "review_asset_path_groups": [
+        "graphics",
+        "timeline",
+        "quick-help",
+        "hardware-ui"
+      ]
+    }
+  ],
+  "limitations": [
+    "Git tree identity and byte length matched connector returns, not independently rehashed Git object IDs",
+    "Selected 18 product JARs only; no inspection of other versions or their metadata archives in this pass",
+    "Asset path observations do not establish exact old source blob identity or rights",
+    "Queried file extensions and PE/ELF signatures only; no complete transitive or embedded content review"
+  ]
+}

@@ -1,0 +1,50 @@
+id: k_mutex_lock
+title: Protect shared data with a mutex
+category: Mutexes
+version: 4.4.0
+aliases: lock mutex|acquire lock|protect shared variable|critical section|prevent data race|mutex wait|synchronise shared data
+signature: int k_mutex_lock(struct k_mutex *mutex, k_timeout_t timeout);
+source: https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/kernel.h#L3527
+related: K_MUTEX_DEFINE|k_mutex_init|k_mutex_unlock|k_sem_take
+## Explanation
+Acquire a thread-owned lock before touching shared data. The same thread must release it; Zephyr can temporarily raise an owning thread's priority when another thread waits.
+## Parameters
+mutex: initialized mutex object. timeout: waiting limit (K_NO_WAIT, K_FOREVER or a finite duration). Returns 0 if acquired, -EBUSY for immediate failure, or -EAGAIN for timeout.
+## Example
+#include <zephyr/kernel.h>
+#include <stdint.h>
+
+K_MUTEX_DEFINE(state_guard);
+static uint32_t ticks;
+
+static void producer(void *a, void *b, void *c)
+{
+    ARG_UNUSED(a);
+    ARG_UNUSED(b);
+    ARG_UNUSED(c);
+    for (;;) {
+        if (k_mutex_lock(&state_guard, K_FOREVER) == 0) {
+            ticks += 2U;
+            k_mutex_unlock(&state_guard);
+        }
+        k_sleep(K_MSEC(150));
+    }
+}
+
+K_THREAD_DEFINE(producer_id, 1024, producer, NULL, NULL, NULL, 1, 0, 0);
+
+int main(void)
+{
+    for (;;) {
+        if (k_mutex_lock(&state_guard, K_MSEC(30)) == 0) {
+            uint32_t current = ticks;
+            k_mutex_unlock(&state_guard);
+            printk("ticks=%u\n", (unsigned int)current);
+        }
+        k_sleep(K_MSEC(600));
+    }
+}
+## Requirements
+Threading and sufficient RAM for the producer stack. Enable console/CONFIG_PRINTK for output.
+## Mistakes
+Never hold a mutex across slow printing if a snapshot suffices. Mutex APIs are not for interrupt context. Match nested acquisitions with releases.

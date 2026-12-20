@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "observed_date": "2026-12-03",
+  "historical_commit": "d2c48a94439da9318e62511edc875833e412cbc4",
+  "observed_main": "4a88aead00f54f79560bd9c9b3ecb31b33712606",
+  "comparison": {
+    "status": "ahead",
+    "ahead_by": 111,
+    "behind_by": 0,
+    "merge_base": "d2c48a94439da9318e62511edc875833e412cbc4"
+  },
+  "historical_objects": [
+    {
+      "path": "docs/marketing-icon.svg",
+      "blob": "b69d958e84a7686e154603f278fe1c055d025c9e",
+      "current_blob": "3afa07d6a2fba88e92a76faef87359d8bb30d041"
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/gpio_pin_toggle_dt.help",
+      "blob": "7a4b73dc6ea776e0172d39bc654b4950ca03b289",
+      "current_blob": "2af807e8b2e290cabc50f3ee6f4faffca1220941"
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/k_msgq_put.help",
+      "blob": "feb5f921aa76b855ebdcaa3909c2fe843422518a",
+      "current_blob": "81f28899b6ca4b12472de10c4f90771a95ea0906"
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/k_mutex_lock.help",
+      "blob": "2a3e26150e84cb46e82e343c681551f00213a532",
+      "current_blob": "49db1301848ae9e9e07a77d01e24d0a4cef8d864"
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/k_sem_take.help",
+      "blob": "67bfa7d48a53050fa14e7dc69b50bb7b1725ac05",
+      "current_blob": "e36381abf5ba64e4ff70066dd6133aeba9ab07c3"
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/k_thread_create.help",
+      "blob": "d742c47bb2f15ccec1fbe40c2970483d6bf61b58",
+      "current_blob": "05ce60f0594ba9bbc33c64585f97554cc3ed86c5"
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/k_timer_start.help",
+      "blob": "ff503f9311ac58419dcdcac312936f8660f069fa",
+      "current_blob": "796692e4d50199709aa21a6c5f23acf13ff85eb4"
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.ui/icons/debug.png",
+      "blob": "7ef56eeabdb18e092e8315d5e9cd110f4ce303e3",
+      "current_blob": "a27e1778ed9dee84477b8b8517fc13e07cd79abc"
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.ui/icons/flash.png",
+      "blob": "56e34a1155dc77b1e4b9435e4294ab9a0228adb1",
+      "current_blob": "ef9ca433a2b51898bc5dc771888564866fc21fe1"
+    },
+    {
+      "path": "tests/fixtures/vendor-svd/atsamd21g18a.svd",
+      "blob": "9000f84f9163be3a639dcce44a1ae08b3a1a3da5",
+      "current_blob": null
+    },
+    {
+      "path": "tests/fixtures/vendor-svd/nrf52840.svd",
+      "blob": "67a6f3ea1ec091a6311e6be15bd6d6e0477e27cc",
+      "current_blob": null
+    },
+    {
+      "path": "tests/fixtures/vendor-svd/rp2040.svd",
+      "blob": "07413bcc4d27b6b4c08c7ff40e100b2032a71423",
+      "current_blob": null
+    },
+    {
+      "path": "tests/fixtures/vendor-svd/stm32f103.svd",
+      "blob": "2b149e2ab0fce8bb89c0768fbd3349b8cc280e1f",
+      "current_blob": null
+    },
+    {
+      "path": "examples/adc_safe_probe/boards/nrf52840dk_nrf52840.overlay",
+      "blob": "8c04d05bbcec2bdbf85cf0e7f9640c95b2ac8d72",
+      "current_blob": "12203f059b1566d2b86130e49e2e6f262c6a8206",
+      "added_review_baseline": "7fb2dc3bed665e09ce842a37583e8e330914531f"
+    },
+    {
+      "path": "tests/fixtures/svd-vendors/nrf52840_trimmed.svd",
+      "blob": "8f1b3f70d4e90839dc483891bac0b22f6912635d",
+      "current_blob": null,
+      "added_review_baseline": "7fb2dc3bed665e09ce842a37583e8e330914531f"
+    },
+    {
+      "path": "tests/fixtures/svd-vendors/rp2040_trimmed.svd",
+      "blob": "e600bf94d08f2c79800e1545e01bb67f3254b2ed",
+      "current_blob": null,
+      "added_review_baseline": "7fb2dc3bed665e09ce842a37583e8e330914531f"
+    },
+    {
+      "path": "firmware/trace/zephyr44/apply_pinned_backend.py",
+      "blob": "5ad93daacb693d07b17ca1fb5f5ff8ff0df83bb5",
+      "current_blob": "3e470254afb4f6a4edc53525f66f0406fd8208ba",
+      "added_review_baseline": "84e4f3169dea8778e9baacf1160c192dde483294"
+    }
+  ]
+}

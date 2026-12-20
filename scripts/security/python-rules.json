@@ -1,0 +1,106 @@
+{
+  "rules": [
+    {
+      "id": "zew-python-shell",
+      "languages": [
+        "python"
+      ],
+      "message": "Avoid shell=True in subprocess calls.",
+      "severity": "ERROR",
+      "pattern-either": [
+        {
+          "pattern": "subprocess.run(..., shell=True, ...)"
+        },
+        {
+          "pattern": "subprocess.Popen(..., shell=True, ...)"
+        },
+        {
+          "pattern": "subprocess.call(..., shell=True, ...)"
+        },
+        {
+          "pattern": "subprocess.check_output(..., shell=True, ...)"
+        }
+      ]
+    },
+    {
+      "id": "zew-python-eval",
+      "languages": [
+        "python"
+      ],
+      "message": "Avoid evaluating dynamically supplied Python code.",
+      "severity": "ERROR",
+      "pattern-either": [
+        {
+          "pattern": "eval(...)"
+        },
+        {
+          "pattern": "exec(...)"
+        }
+      ]
+    },
+    {
+      "id": "zew-python-pickle",
+      "languages": [
+        "python"
+      ],
+      "message": "Review unsafe pickle deserialization.",
+      "severity": "ERROR",
+      "pattern-either": [
+        {
+          "pattern": "pickle.loads(...)"
+        },
+        {
+          "pattern": "pickle.load(...)"
+        }
+      ]
+    },
+    {
+      "id": "zew-python-yaml",
+      "languages": [
+        "python"
+      ],
+      "message": "Avoid unsafe YAML loaders.",
+      "severity": "ERROR",
+      "pattern-either": [
+        {
+          "pattern": "yaml.unsafe_load(...)"
+        },
+        {
+          "pattern": "yaml.load(..., Loader=yaml.UnsafeLoader, ...)"
+        }
+      ]
+    },
+    {
+      "id": "zew-python-tls",
+      "languages": [
+        "python"
+      ],
+      "message": "Do not disable certificate verification.",
+      "severity": "ERROR",
+      "pattern-either": [
+        {
+          "pattern": "requests.get(..., verify=False, ...)"
+        },
+        {
+          "pattern": "requests.post(..., verify=False, ...)"
+        },
+        {
+          "pattern": "requests.request(..., verify=False, ...)"
+        }
+      ]
+    },
+    {
+      "id": "zew-python-os-system",
+      "languages": [
+        "python"
+      ],
+      "message": "Avoid invoking a shell with os.system.",
+      "severity": "ERROR",
+      "pattern-either": [
+        {
+          "pattern": "os.system(...)"
+        }
+      ]
+    }
+  ]
+}

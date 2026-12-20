@@ -1,0 +1,62 @@
+# Eclipse workspace and local settings
+.metadata/
+.recommenders/
+local.properties
+*.launch.local
+
+# Java/Eclipse build outputs
+target/
+bin/
+*.class
+
+# Zephyr and Python generated/local content
+build/
+build-*/
+.zew-build/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.west/
+zephyr-sdk-*/
+
+# Machine-local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and OS files
+*.log
+Thumbs.db
+.DS_Store
+
+# Do not globally ignore .project or .cproject: portable Eclipse project files may be intentional.
+
+# Local credentials, private keys and diagnostic captures (FINAL-01C)
+.ssh/
+.aws/
+.gnupg/
+.kube/
+.netrc
+.git-credentials
+.pypirc
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+credentials.json
+credentials.ini
+secrets.json
+secrets.yml
+secrets.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.dmp
+*.pcap
+*.pcapng
+*.sqlite
+*.sqlite3

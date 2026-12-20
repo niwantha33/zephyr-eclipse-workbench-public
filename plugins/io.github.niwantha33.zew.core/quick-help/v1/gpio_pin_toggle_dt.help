@@ -1,0 +1,46 @@
+id: gpio_pin_toggle_dt
+title: Blink an LED using Devicetree
+category: GPIO
+version: 4.4.0
+aliases: blink led|blink LED|toggle led|flash led|blink a light|gpio toggle|led blink|switch LED on and off
+signature: static inline int gpio_pin_toggle_dt(const struct gpio_dt_spec *spec);
+source: https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/drivers/gpio.h#L1755-L1758
+related: GPIO_DT_SPEC_GET|gpio_pin_configure_dt|gpio_is_ready_dt|gpio_pin_set_dt
+## Explanation
+Toggle the output controlled by a Devicetree GPIO specification. The board's led0 alias selects the device, not a guessed numerical pin.
+## Parameters
+spec: the GPIO controller, pin and flag specification. A return of zero indicates success; a negative value reports a GPIO error.
+## Example
+#include <zephyr/kernel.h>
+#include <zephyr/drivers/gpio.h>
+
+#define STATUS_NODE DT_ALIAS(led0)
+#if !DT_NODE_EXISTS(STATUS_NODE)
+#error "Supply a valid led0 board alias"
+#endif
+
+static const struct gpio_dt_spec status_led = GPIO_DT_SPEC_GET(STATUS_NODE, gpios);
+
+int main(void)
+{
+    int rc;
+
+    if (!gpio_is_ready_dt(&status_led)) {
+        return 1;
+    }
+    rc = gpio_pin_configure_dt(&status_led, GPIO_OUTPUT_INACTIVE);
+    if (rc < 0) {
+        return rc;
+    }
+    for (;;) {
+        k_sleep(K_MSEC(250));
+        rc = gpio_pin_toggle_dt(&status_led);
+        if (rc < 0) {
+            return rc;
+        }
+    }
+}
+## Requirements
+CONFIG_GPIO=y and the board's GPIO driver; led0 must resolve to an enabled node with gpios. Inspect generated Devicetree before choosing a board.
+## Mistakes
+An alias is not a package-pin number. Active polarity comes from the GPIO flags. This example sleeps in thread context, not an interrupt.

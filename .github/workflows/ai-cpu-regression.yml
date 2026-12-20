@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+name: AI CPU inference regression
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu-inference:
+    name: Original integer model host regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Reproduce model and compare compiled C inference
+        run: python3 firmware/ai/cpu_demo/host_test.py --cc gcc
+      - name: Compile model importer and exported C backend
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          python3 scripts/test_ai_model_backend.py --cc gcc
+      - name: Verify generated application and optional CMSIS API contract
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          python3 scripts/test_ai_project_generation.py
+      - name: Verify training quantization and sensor capture pipeline
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          python3 scripts/test_ai_dataset_pipeline.py
+          python3 -m unittest discover -s tests/tools -p test_ai_sensor_bridge.py
+      - name: Verify DSP, trainable network and target telemetry
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          python3 scripts/test_ai_advanced_pipeline.py
+      - name: Verify integrated DSP deployment and benchmark evidence
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          python3 scripts/test_ai_dsp_deployment.py

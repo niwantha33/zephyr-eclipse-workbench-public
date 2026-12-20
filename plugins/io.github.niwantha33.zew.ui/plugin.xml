@@ -1,0 +1,695 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<plugin>
+  <extension point="org.eclipse.ui.editors">
+    <editor id="io.github.niwantha33.zew.ui.visualSystemDesigner" name="Zephyr Visual System Designer"
+      extensions="zewsystem" default="true"
+      class="io.github.niwantha33.zew.ui.VisualSystemDesignerEditor"/>
+    <editor id="io.github.niwantha33.zew.ui.devicetreeEditor" name="Zephyr Devicetree Editor"
+      extensions="overlay,dts,dtsi" default="true"
+      class="io.github.niwantha33.zew.ui.DevicetreeEditor"/>
+  </extension>
+  <extension point="org.eclipse.core.resources.natures" id="zephyrNature" name="Zephyr Project">
+    <runtime><run class="io.github.niwantha33.zew.ui.ZephyrProjectNature"/></runtime>
+  </extension>
+  <extension point="org.eclipse.cdt.core.buildConfigProvider">
+    <provider id="io.github.niwantha33.zew.ui.westProvider" natureId="io.github.niwantha33.zew.ui.zephyrNature"
+        class="io.github.niwantha33.zew.ui.ZephyrCoreBuildProvider"/>
+  </extension>
+  <extension point="org.eclipse.ui.ide.projectConfigurators">
+    <projectConfigurator class="io.github.niwantha33.zew.ui.ZephyrProjectConfigurator" label="Zephyr Application"/>
+  </extension>
+  <extension point="org.eclipse.core.resources.markers" id="configurationProblem" name="Zephyr project configuration">
+    <super type="org.eclipse.core.resources.problemmarker"/><persistent value="true"/>
+  </extension>
+  <extension point="org.eclipse.core.resources.markers" id="buildProblem" name="Zephyr build diagnostic">
+    <super type="org.eclipse.core.resources.problemmarker"/><persistent value="true"/>
+  </extension>
+  <extension point="org.eclipse.core.resources.markers" id="studioProblem" name="Zephyr Configuration Studio observation">
+    <super type="org.eclipse.core.resources.problemmarker"/><persistent value="false"/>
+  </extension>
+  <extension point="org.eclipse.core.resources.markers" id="yamlProblem" name="Zephyr YAML validation diagnostic">
+    <super type="org.eclipse.core.resources.problemmarker"/><persistent value="false"/>
+  </extension>
+  <extension point="org.eclipse.core.resources.markers" id="codeRuleProblem" name="Zephyr Responsible AI Code rule">
+    <super type="org.eclipse.core.resources.problemmarker"/><persistent value="false"/>
+  </extension>
+  <extension point="org.eclipse.ui.newWizards">
+    <category id="io.github.niwantha33.zew.category" name="Zephyr"/>
+    <wizard id="io.github.niwantha33.zew.newSystemDesign" name="Zephyr System Design"
+      category="io.github.niwantha33.zew.category"
+      class="io.github.niwantha33.zew.ui.VisualSystemDesignerWizard"/>
+    <wizard id="io.github.niwantha33.zew.newProject" name="Zephyr Project" category="io.github.niwantha33.zew.category" project="true" class="io.github.niwantha33.zew.ui.ZephyrProjectWizard"/>
+  </extension>
+  <extension point="org.eclipse.ui.importWizards">
+    <category id="io.github.niwantha33.zew.importCategory" name="Zephyr"/>
+    <wizard id="io.github.niwantha33.zew.importProject" name="Existing Zephyr Application" category="io.github.niwantha33.zew.importCategory" class="io.github.niwantha33.zew.ui.ZephyrImportWizard"/>
+  </extension>
+  <extension point="org.eclipse.cdt.core.LanguageSettingsProvider">
+    <provider id="io.github.niwantha33.zew.ui.editor.compiler" name="Zephyr compiler settings" class="io.github.niwantha33.zew.ui.ZephyrLanguageSettingsProvider"/>
+  </extension>
+  <extension point="org.eclipse.cdt.core.CConfigurationDataProvider" id="editorData">
+    <provider class="io.github.niwantha33.zew.ui.ZephyrEditorDataProvider"/>
+  </extension>
+  <extension point="org.eclipse.ui.propertyPages">
+    <page id="io.github.niwantha33.zew.projectProperties" name="Zephyr"
+          objectClass="org.eclipse.core.resources.IProject"
+          class="io.github.niwantha33.zew.ui.ZephyrProjectPropertyPage"/>
+  </extension>
+  <extension point="org.eclipse.debug.core.launchConfigurationTypes">
+    <launchConfigurationType id="io.github.niwantha33.zew.ui.launchType"
+        name="Zephyr Application" modes="run,debug"
+        public="true"/>
+  </extension>
+  <extension point="org.eclipse.debug.core.launchDelegates">
+    <launchDelegate id="io.github.niwantha33.zew.ui.runRunner"
+        type="io.github.niwantha33.zew.ui.launchType" modes="run"
+        delegate="io.github.niwantha33.zew.ui.ZephyrLaunchDelegate"
+        name="Zephyr Runner"/>
+  </extension>
+  <extension point="org.eclipse.debug.core.launchDelegates">
+    <launchDelegate id="io.github.niwantha33.zew.ui.nativeDsfDebug"
+        type="io.github.niwantha33.zew.ui.launchType" modes="debug"
+        delegate="io.github.niwantha33.zew.ui.ZephyrNativeDebugDelegate"
+        name="Zephyr (CDT DSF-GDB)"
+        sourceLocatorId="org.eclipse.cdt.debug.core.sourceLocator"
+        sourcePathComputerId="org.eclipse.cdt.debug.core.sourcePathComputer"/>
+  </extension>
+  <extension point="org.eclipse.core.expressions.propertyTesters">
+    <propertyTester id="io.github.niwantha33.zew.ui.projectTester"
+        type="java.lang.Object" namespace="io.github.niwantha33.zew.ui"
+        properties="isImportedProject,isZephyrProject,isConfigurationStudioTarget,isZephyrProjectRoot" class="io.github.niwantha33.zew.ui.ZephyrProjectTester"/>
+  </extension>
+  <extension point="org.eclipse.core.runtime.adapters">
+    <factory adaptableType="org.eclipse.core.resources.IResource" class="">
+      <adapter type="org.eclipse.debug.ui.actions.ILaunchable"/>
+    </factory>
+    <factory adaptableType="org.eclipse.debug.core.model.IDebugElement" class="">
+      <adapter type="org.eclipse.debug.ui.actions.ILaunchable"/>
+    </factory>
+    <factory adaptableType="org.eclipse.debug.core.ILaunch" class="">
+      <adapter type="org.eclipse.debug.ui.actions.ILaunchable"/>
+    </factory>
+    <factory adaptableType="org.eclipse.debug.core.model.IProcess" class="">
+      <adapter type="org.eclipse.debug.ui.actions.ILaunchable"/>
+    </factory>
+  </extension>
+  <extension point="org.eclipse.debug.ui.launchShortcuts">
+    <shortcut id="io.github.niwantha33.zew.ui.debugShortcut" label="Zephyr Application"
+        modes="debug" class="io.github.niwantha33.zew.ui.ZephyrDebugShortcut">
+      <contextualLaunch>
+        <enablement>
+          <with variable="selection">
+            <count value="1"/>
+            <iterate ifEmpty="false">
+              <test property="io.github.niwantha33.zew.ui.isImportedProject"
+                  value="true" forcePluginActivation="true"/>
+            </iterate>
+          </with>
+        </enablement>
+      </contextualLaunch>
+      <configurationType id="io.github.niwantha33.zew.ui.launchType"/>
+    </shortcut>
+    <shortcut id="io.github.niwantha33.zew.ui.flashShortcut" label="Zephyr Flash"
+        modes="run" class="io.github.niwantha33.zew.ui.ZephyrFlashShortcut">
+      <contextualLaunch>
+        <enablement>
+          <with variable="selection">
+            <count value="1"/>
+            <iterate ifEmpty="false">
+              <test property="io.github.niwantha33.zew.ui.isImportedProject"
+                  value="true" forcePluginActivation="true"/>
+            </iterate>
+          </with>
+        </enablement>
+      </contextualLaunch>
+      <configurationType id="io.github.niwantha33.zew.ui.launchType"/>
+    </shortcut>
+  </extension>
+  <extension point="org.eclipse.debug.ui.launchConfigurationTabGroups">
+    <launchConfigurationTabGroup id="io.github.niwantha33.zew.ui.launchTabs"
+        type="io.github.niwantha33.zew.ui.launchType"
+        class="io.github.niwantha33.zew.ui.ZephyrLaunchTabs"/>
+  </extension>
+  <extension point="org.eclipse.ui.startup"><startup class="io.github.niwantha33.zew.ui.SetupStartup"/></extension>
+  <extension point="org.eclipse.core.resources.builders" id="zephyrBuilder" name="Zephyr Project Builder">
+    <builder hasNature="false"><run class="io.github.niwantha33.zew.ui.ZephyrProjectBuilder"/></builder>
+  </extension>
+  <extension point="org.eclipse.ui.startup"><startup class="io.github.niwantha33.zew.ui.UpdateStartup"/></extension>
+  <extension point="org.eclipse.ui.startup"><startup class="io.github.niwantha33.zew.ui.SmartCompletionStartup"/></extension>
+  <extension point="org.eclipse.ui.startup"><startup class="io.github.niwantha33.zew.ui.CodeProvenanceStartup"/></extension>
+  <extension point="org.eclipse.ui.views">
+    <view id="io.github.niwantha33.zew.ui.codeAssuranceStudio"
+          name="Code Assurance &amp; Human Review Studio"
+          class="io.github.niwantha33.zew.ui.CodeAssuranceStudioView" restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.aiDatasetStudio"
+          name="Zephyr AI Dataset &amp; Training Studio"
+          class="io.github.niwantha33.zew.ui.AiDatasetStudioView" restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.embeddedAiStudio"
+          name="Zephyr Embedded AI Studio"
+          class="io.github.niwantha33.zew.ui.EmbeddedAiStudioView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.workflowStudio"
+          name="Zephyr Workflow Studio"
+          class="io.github.niwantha33.zew.ui.WorkflowStudioView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.developerHome"
+          name="Zephyr Development Dashboard"
+          class="io.github.niwantha33.zew.ui.ZephyrDeveloperHomeView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.beginnerGuide"
+          name="Zephyr Getting Started"
+          class="io.github.niwantha33.zew.ui.ZephyrBeginnerView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.quickHelp"
+          name="Zephyr Quick Help" class="io.github.niwantha33.zew.ui.QuickHelpView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.documentation"
+          name="Zephyr Documentation &amp; References"
+          class="io.github.niwantha33.zew.ui.ZephyrDocumentationView" restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.buildFailureInvestigation" name="Zephyr Build Failure Investigation"
+          class="io.github.niwantha33.zew.ui.BuildFailureInvestigationView" restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.faultAnalysis" name="Zephyr Fault Investigation"
+          category="org.eclipse.debug.ui" class="io.github.niwantha33.zew.ui.FaultAnalysisView" restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.debugExpressionProbe" name="Zephyr GDB Expression Probe"
+          category="org.eclipse.debug.ui"
+          class="io.github.niwantha33.zew.ui.DebugExpressionProbeView" restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.socRegisters" name="Zephyr Hardware Register Explorer"
+          category="org.eclipse.debug.ui"
+          class="io.github.niwantha33.zew.ui.SocRegistersView" restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.socMemoryMap"
+          name="Zephyr SoC Memory Map"
+          class="io.github.niwantha33.zew.ui.SocMemoryMapView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.traceCompassIntegration"
+          name="Trace Compass Integration"
+          category="org.eclipse.debug.ui"
+          class="io.github.niwantha33.zew.ui.TraceCompassIntegrationView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.traceConsole"
+          name="Zephyr Debug Trace Console"
+          category="org.eclipse.debug.ui"
+          class="io.github.niwantha33.zew.ui.ZephyrTraceConsoleView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.threadTimeline"
+          name="Zephyr Thread Timeline"
+          category="org.eclipse.debug.ui"
+          class="io.github.niwantha33.zew.ui.ThreadTimelineView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.zephyrThreads"
+          name="Zephyr Threads"
+          category="org.eclipse.debug.ui"
+          class="io.github.niwantha33.zew.ui.ZephyrThreadView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.cpuLoad"
+          name="Zephyr CPU Load"
+          category="org.eclipse.debug.ui"
+          class="io.github.niwantha33.zew.ui.ZephyrCpuLoadView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.taskDrift"
+          name="Zephyr Task Drift (Saved CTF)"
+          category="org.eclipse.debug.ui"
+          class="io.github.niwantha33.zew.ui.ZephyrTaskDriftView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.contentionReport"
+          name="Zephyr Contention Report"
+          category="org.eclipse.debug.ui"
+          class="io.github.niwantha33.zew.ui.ZephyrContentionView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.memoryProfile"
+          name="Zephyr Memory Profile"
+          category="org.eclipse.debug.ui"
+          class="io.github.niwantha33.zew.ui.ZephyrMemoryProfileView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.tracepointPlot"
+          name="Zephyr Tracepoint Plot"
+          category="org.eclipse.debug.ui"
+          class="io.github.niwantha33.zew.ui.TracepointPlotView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.memoryProfiler"
+          name="Zephyr Visual Memory &amp; MPU Profiler"
+          class="io.github.niwantha33.zew.ui.MemoryProfilerView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.yamlStructure"
+          name="Zephyr YAML Structure (Read-only)"
+          class="io.github.niwantha33.zew.ui.YamlStructureView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.hardwareStudio"
+          name="Configuration Studio — DTS Topology"
+          class="io.github.niwantha33.zew.ui.HardwareStudioView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.physicalHardwareStudio"
+          name="Hardware Studio — Package and Signals"
+          class="io.github.niwantha33.zew.ui.HardwareStudioView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.dtsGraph"
+          name="Zephyr Devicetree Graph Studio"
+          class="io.github.niwantha33.zew.ui.DtsGraphView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.umlClasses"
+          name="Zephyr Automatic UML (C/C++)"
+          class="io.github.niwantha33.zew.ui.UmlClassView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.embeddedHubBoards"
+          name="Zephyr Board Browser"
+          class="io.github.niwantha33.zew.ui.EmbeddedHubBoardCatalogueView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.configurationHome"
+          name="Zephyr Project Settings Studio"
+          class="io.github.niwantha33.zew.ui.ConfigurationHomeView"
+          restorable="true"/>
+    <view id="io.github.niwantha33.zew.ui.configurationStudio"
+          name="Zephyr Advanced Configuration Studio"
+          class="io.github.niwantha33.zew.ui.ConfigurationStudioView"
+          restorable="false"/>
+  </extension>
+  <extension point="org.eclipse.ui.perspectives">
+    <perspective id="io.github.niwantha33.zew.ui.beginnerPerspective"
+      name="Zephyr Getting Started"
+      class="io.github.niwantha33.zew.ui.ZephyrBeginnerPerspective"/>
+    <perspective id="io.github.niwantha33.zew.ui.developerPerspective"
+      name="Zephyr Developer"
+      class="io.github.niwantha33.zew.ui.ZephyrDeveloperPerspective"/>
+    <perspective id="io.github.niwantha33.zew.ui.hardwareDebugPerspective"
+      name="Zephyr Hardware Debug"
+      class="io.github.niwantha33.zew.ui.ZephyrHardwareDebugPerspective"/>
+    <perspective id="io.github.niwantha33.zew.ui.singlePaneDebugPerspective"
+      name="Zephyr Debug (Single Pane)"
+      class="io.github.niwantha33.zew.ui.ZephyrSinglePaneDebugPerspective"/>
+  </extension>
+  <extension point="org.eclipse.ui.perspectiveExtensions">
+    <perspectiveExtension targetID="org.eclipse.debug.ui.DebugPerspective">
+      <view id="io.github.niwantha33.zew.ui.socRegisters" relative="org.eclipse.debug.ui.VariableView"
+            relationship="stack" visible="true"/>
+    </perspectiveExtension>
+  </extension>
+  <extension point="org.eclipse.ui.preferencePages">
+    <page id="io.github.niwantha33.zew.preferences" name="Zephyr Workbench" class="io.github.niwantha33.zew.ui.WorkbenchPreferences"/>
+  </extension>
+  <extension point="org.eclipse.ui.commands">
+    <command id="io.github.niwantha33.zew.beginnerPerspective"
+      name="Open Zephyr Beginner Workspace"
+      categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.developerPerspective"
+      name="Open Zephyr Developer Workspace"
+      categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.projectSettings"
+      name="Edit Project Board and Build Profile"
+      categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.investigateBuildFailure" name="Investigate Build Failure" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.codeAssuranceStudio" name="Open Code Assurance and Human Review Studio" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.scanCodeRules" name="Scan Responsible AI Code Rules" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.signoffCodeRules" name="Sign Off AI-Written Code" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.humanizeCode" name="Humanize AI-Written Code" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.teamPatternBrief" name="Team Pattern Brief" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.debugWorkspace"
+      name="Open Zephyr Hardware Debug Workspace"
+      categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.targetMemory" name="Open Target Memory Browser" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.debugExpressionProbe" name="Inspect GDB Symbol (Read-only)" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.socRegisters" name="Show Debug Data and Hardware Register Explorer" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.faultAnalysis" name="Investigate Fatal Log" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.versionManager" name="Zephyr Version Manager" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.prepareParallelSources" name="Check Zephyr Versions and Prepare Parallel Sources" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.environmentManager" name="Project Environment Manager" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.snapshotProject" name="Snapshot Project Environment" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.verifyProject" name="Verify Project Environment" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.planProjectUpgrade" name="Preview Project Upgrade" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.embeddedHubBoards" name="Open EmbeddedHub Board Discovery" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.workflowStudio" name="Open Zephyr Workflow Studio" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.physicalHardwareStudio" name="Open Hardware Studio" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.hardwareStudio" name="Open DTS Topology" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.configurationStudio" name="Open Configuration Studio" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.projectConfiguration" name="Open Kconfig and Project Settings" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.umlClasses" name="Open Automatic UML C/C++ Class Diagram" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.traceCompassIntegration" name="Open Trace Compass Integration" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.traceConsole" name="Open Debug Trace Console" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.liveTraceStreaming" name="Start Live Trace (not yet available)" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.threadTimeline" name="Open Zephyr Thread Timeline" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.cpuLoad" name="Open Zephyr CPU Load" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.zephyrThreads" name="Open Zephyr Threads" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.taskDrift" name="Open Zephyr Task Drift (Saved CTF)" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.contentionReport" name="Open Zephyr Contention Report" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.memoryProfile" name="Open Zephyr Memory Profile" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.tracepointPlot" name="Open Zephyr Tracepoint Plot" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.trace" name="Capture RTOS Trace" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.observatoryOpen" name="Open RTOS Observatory" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.observatoryDsf" name="Toggle Passive Observatory Bridge" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.rtosInvestigation" name="Review Saved RTOS Capture" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.applicationConsole" name="Capture UART Application Console" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.coredumpInvestigation" name="Investigate Saved Binary Core Dump" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.debugserver" name="Start Debug Server" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.debug" name="Debug Application" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.attach" name="Attach Without Flashing" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.flashDebug" name="Flash and Debug Application" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.flash" name="Flash Application" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.run" name="Run in Emulator" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.editor" name="Refresh C/C++ Editor Settings" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.quickStart" name="Start a Zephyr Project" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.setup" name="Set Up Zephyr" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.debugTools" name="Manage Shared OpenOCD Debug Tools" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.tools" name="Install / Manage Zephyr Tools" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.quickHelp" name="Open Offline Zephyr Quick Help" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.documentation" name="Open Zephyr Documentation and References" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.about" name="About Zephyr Workbench" categoryId="io.github.niwantha33.zew.commands"/>
+    <category id="io.github.niwantha33.zew.commands" name="Zephyr Workbench"/>
+    <command id="io.github.niwantha33.zew.checkUpdates" name="Check for Workbench Updates" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.updateConnection" name="Configure Workbench Updates" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.diagnostics" name="Check Environment" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.nativeReports" name="Native Zephyr Reports" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.nativeSecurityEvidence" name="Native Security and SPDX Evidence" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.mcpConfiguration" name="Read-only MCP Configuration Preview" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.artifacts" name="Build and Show Firmware" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.build" name="Build Application" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.rebuild" name="Pristine Rebuild" categoryId="io.github.niwantha33.zew.commands"/>
+    <command id="io.github.niwantha33.zew.cancel" name="Cancel Operation" categoryId="io.github.niwantha33.zew.commands"/>
+  </extension>
+  <extension point="org.eclipse.ui.handlers">
+    <handler commandId="io.github.niwantha33.zew.developerPerspective"
+      class="io.github.niwantha33.zew.ui.ZephyrDeveloperPerspectiveHandler"/>
+    <handler commandId="io.github.niwantha33.zew.projectSettings"
+      class="io.github.niwantha33.zew.ui.ZephyrProjectSettingsHandler"/>
+    <handler commandId="io.github.niwantha33.zew.beginnerPerspective"
+      class="io.github.niwantha33.zew.ui.ZephyrBeginnerPerspectiveHandler"/>
+    <handler commandId="io.github.niwantha33.zew.investigateBuildFailure" class="io.github.niwantha33.zew.ui.BuildFailureInvestigationHandler"/>
+    <handler commandId="io.github.niwantha33.zew.codeAssuranceStudio" class="io.github.niwantha33.zew.ui.CodeAssuranceStudioHandler"/>
+    <handler commandId="io.github.niwantha33.zew.scanCodeRules" class="io.github.niwantha33.zew.ui.CodeRuleScanHandler"/>
+    <handler commandId="io.github.niwantha33.zew.signoffCodeRules" class="io.github.niwantha33.zew.ui.CodeSignoffHandler"/>
+    <handler commandId="io.github.niwantha33.zew.humanizeCode" class="io.github.niwantha33.zew.ui.CodeHumanizeHandler"/>
+    <handler commandId="io.github.niwantha33.zew.teamPatternBrief" class="io.github.niwantha33.zew.ui.CodeTeamPatternHandler"/>
+    <handler commandId="io.github.niwantha33.zew.debugWorkspace"
+      class="io.github.niwantha33.zew.ui.ZephyrDebugWorkspaceHandler"/>
+    <handler commandId="io.github.niwantha33.zew.targetMemory" class="io.github.niwantha33.zew.ui.ZephyrTargetMemoryHandler"/>
+    <handler commandId="io.github.niwantha33.zew.debugExpressionProbe" class="io.github.niwantha33.zew.ui.DebugExpressionProbeHandler"/>
+    <handler commandId="io.github.niwantha33.zew.socRegisters" class="io.github.niwantha33.zew.ui.SocRegistersHandler"/>
+    <handler commandId="io.github.niwantha33.zew.faultAnalysis" class="io.github.niwantha33.zew.ui.FaultAnalysisHandler"/>
+    <handler commandId="io.github.niwantha33.zew.versionManager" class="io.github.niwantha33.zew.ui.VersionManagerHandler"/>
+    <handler commandId="io.github.niwantha33.zew.prepareParallelSources" class="io.github.niwantha33.zew.ui.ParallelSourceSetupHandler"/>
+    <handler commandId="io.github.niwantha33.zew.environmentManager" class="io.github.niwantha33.zew.ui.ProjectVersionHandler"/>
+    <handler commandId="io.github.niwantha33.zew.snapshotProject" class="io.github.niwantha33.zew.ui.ProjectVersionHandler"/>
+    <handler commandId="io.github.niwantha33.zew.verifyProject" class="io.github.niwantha33.zew.ui.ProjectVersionHandler"/>
+    <handler commandId="io.github.niwantha33.zew.planProjectUpgrade" class="io.github.niwantha33.zew.ui.ProjectVersionHandler"/>
+    <handler commandId="io.github.niwantha33.zew.embeddedHubBoards" class="io.github.niwantha33.zew.ui.EmbeddedHubBoardCatalogueHandler"/>
+    <handler commandId="io.github.niwantha33.zew.workflowStudio" class="io.github.niwantha33.zew.ui.WorkflowStudioHandler"/>
+    <handler commandId="io.github.niwantha33.zew.physicalHardwareStudio" class="io.github.niwantha33.zew.ui.HardwareStudioHandler"/>
+    <handler commandId="io.github.niwantha33.zew.hardwareStudio" class="io.github.niwantha33.zew.ui.HardwareStudioHandler"/>
+    <handler commandId="io.github.niwantha33.zew.configurationStudio" class="io.github.niwantha33.zew.ui.ConfigurationStudioHandler"/>
+    <handler commandId="io.github.niwantha33.zew.projectConfiguration" class="io.github.niwantha33.zew.ui.ConfigurationStudioHandler"/>
+    <handler commandId="io.github.niwantha33.zew.umlClasses" class="io.github.niwantha33.zew.ui.UmlClassHandler"/>
+    <handler commandId="org.eclipse.ui.project.buildProject" class="io.github.niwantha33.zew.ui.ZephyrBuildHandler">
+      <activeWhen>
+        <with variable="selection">
+          <count value="1"/>
+          <iterate ifEmpty="false">
+            <test property="io.github.niwantha33.zew.ui.isZephyrProject" value="true" forcePluginActivation="true"/>
+          </iterate>
+        </with>
+      </activeWhen>
+    </handler>
+    <handler commandId="io.github.niwantha33.zew.traceCompassIntegration" class="io.github.niwantha33.zew.ui.TraceCompassIntegrationHandler"/>
+    <handler commandId="io.github.niwantha33.zew.traceConsole" class="io.github.niwantha33.zew.ui.ZephyrTraceConsoleHandler"/>
+    <handler commandId="io.github.niwantha33.zew.liveTraceStreaming" class="io.github.niwantha33.zew.ui.LiveTraceStreamingHandler"/>
+    <handler commandId="io.github.niwantha33.zew.threadTimeline" class="io.github.niwantha33.zew.ui.ThreadTimelineHandler"/>
+    <handler commandId="io.github.niwantha33.zew.cpuLoad" class="io.github.niwantha33.zew.ui.ZephyrCpuLoadHandler"/>
+    <handler commandId="io.github.niwantha33.zew.zephyrThreads" class="io.github.niwantha33.zew.ui.ZephyrThreadHandler"/>
+    <handler commandId="io.github.niwantha33.zew.taskDrift" class="io.github.niwantha33.zew.ui.ZephyrTaskDriftHandler"/>
+    <handler commandId="io.github.niwantha33.zew.contentionReport" class="io.github.niwantha33.zew.ui.ZephyrContentionHandler"/>
+    <handler commandId="io.github.niwantha33.zew.memoryProfile" class="io.github.niwantha33.zew.ui.ZephyrMemoryProfileHandler"/>
+    <handler commandId="io.github.niwantha33.zew.tracepointPlot" class="io.github.niwantha33.zew.ui.TracepointPlotHandler"/>
+    <handler commandId="io.github.niwantha33.zew.trace" class="io.github.niwantha33.zew.ui.ZephyrTraceHandler"/>
+    <handler commandId="io.github.niwantha33.zew.observatoryOpen" class="io.github.niwantha33.zew.ui.OpenRtosObservatoryHandler"/>
+    <handler commandId="io.github.niwantha33.zew.observatoryDsf" class="io.github.niwantha33.zew.ui.DsfLifecycleBridgeHandler"/>
+    <handler commandId="io.github.niwantha33.zew.rtosInvestigation" class="io.github.niwantha33.zew.ui.RtosInvestigationHandler"/>
+    <handler commandId="io.github.niwantha33.zew.applicationConsole" class="io.github.niwantha33.zew.ui.ApplicationConsoleHandler"/>
+    <handler commandId="io.github.niwantha33.zew.coredumpInvestigation" class="io.github.niwantha33.zew.ui.CoredumpInvestigationHandler"/>
+    <handler commandId="io.github.niwantha33.zew.debugserver" class="io.github.niwantha33.zew.ui.ProjectActionHandler"/>
+    <handler commandId="io.github.niwantha33.zew.debug" class="io.github.niwantha33.zew.ui.ZephyrDebugHandler"/>
+    <handler commandId="io.github.niwantha33.zew.attach" class="io.github.niwantha33.zew.ui.ZephyrDebugHandler"/>
+    <handler commandId="io.github.niwantha33.zew.flashDebug" class="io.github.niwantha33.zew.ui.ProjectActionHandler"/>
+    <handler commandId="io.github.niwantha33.zew.flash" class="io.github.niwantha33.zew.ui.ProjectActionHandler"/>
+    <handler commandId="io.github.niwantha33.zew.run" class="io.github.niwantha33.zew.ui.ProjectActionHandler"/>
+    <handler commandId="io.github.niwantha33.zew.editor" class="io.github.niwantha33.zew.ui.EditorHandler"/>
+    <handler commandId="io.github.niwantha33.zew.quickStart" class="io.github.niwantha33.zew.ui.ZephyrQuickStartHandler"/>
+    <handler commandId="io.github.niwantha33.zew.setup" class="io.github.niwantha33.zew.ui.SetupHandler"/>
+    <handler commandId="io.github.niwantha33.zew.debugTools" class="io.github.niwantha33.zew.ui.DebugToolsHandler"/>
+    <handler commandId="io.github.niwantha33.zew.tools" class="io.github.niwantha33.zew.ui.ToolsHandler"/>
+    <handler commandId="io.github.niwantha33.zew.quickHelp" class="io.github.niwantha33.zew.ui.QuickHelpHandler"/>
+    <handler commandId="io.github.niwantha33.zew.documentation" class="io.github.niwantha33.zew.ui.ZephyrDocumentationHandler"/>
+    <handler commandId="io.github.niwantha33.zew.about" class="io.github.niwantha33.zew.ui.VersionHandler"/>
+    <handler commandId="io.github.niwantha33.zew.checkUpdates" class="io.github.niwantha33.zew.ui.UpdateHandler"/>
+    <handler commandId="io.github.niwantha33.zew.updateConnection" class="io.github.niwantha33.zew.ui.UpdateHandler"/>
+    <handler commandId="io.github.niwantha33.zew.diagnostics" class="io.github.niwantha33.zew.ui.WorkbenchHandler"/>
+    <handler commandId="io.github.niwantha33.zew.nativeReports" class="io.github.niwantha33.zew.ui.ZephyrNativeReportsHandler"/>
+    <handler commandId="io.github.niwantha33.zew.nativeSecurityEvidence" class="io.github.niwantha33.zew.ui.NativeSecurityEvidenceHandler"/>
+    <handler commandId="io.github.niwantha33.zew.mcpConfiguration" class="io.github.niwantha33.zew.ui.McpConfigurationHandler"/>
+    <handler commandId="io.github.niwantha33.zew.artifacts" class="io.github.niwantha33.zew.ui.ZephyrArtifactsHandler"/>
+    <handler commandId="io.github.niwantha33.zew.build" class="io.github.niwantha33.zew.ui.ZephyrBuildHandler"/>
+    <handler commandId="io.github.niwantha33.zew.rebuild" class="io.github.niwantha33.zew.ui.ZephyrBuildHandler"/>
+    <handler commandId="io.github.niwantha33.zew.cancel" class="io.github.niwantha33.zew.ui.WorkbenchHandler"/>
+  </extension>
+  <extension point="org.eclipse.ui.menus">
+    <menuContribution locationURI="popup:org.eclipse.debug.ui.ExpressionView?after=additions">
+      <command commandId="io.github.niwantha33.zew.debugExpressionProbe"
+               label="Zephyr: Inspect Expression Memory Address..."
+               style="push"/>
+    </menuContribution>
+    <menuContribution locationURI="menu:org.eclipse.ui.main.menu?after=additions">
+      <menu id="io.github.niwantha33.zew.menu" label="Zephyr">
+        <command commandId="io.github.niwantha33.zew.beginnerPerspective" label="Guided Setup (step by step)" style="push"/>
+        <command commandId="io.github.niwantha33.zew.developerPerspective" label="Development Workspace (coding)" style="push"/>
+        <separator name="start" visible="true"/>
+        <command commandId="io.github.niwantha33.zew.quickStart" label="New / Import Project..." style="push"/>
+        <menu id="io.github.niwantha33.zew.menu.board" label="Board and Hardware">
+          <command commandId="io.github.niwantha33.zew.projectSettings" label="Change Project Board and Profile..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.embeddedHubBoards" label="Browse Available Boards..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.physicalHardwareStudio" label="Hardware Studio..." style="push"/>
+        </menu>
+        <menu id="io.github.niwantha33.zew.menu.configure" label="Configure Project">
+          <command commandId="io.github.niwantha33.zew.configurationStudio" label="Configuration Studio (Devicetree)..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.projectConfiguration" label="Kconfig and Project Settings..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.projectSettings" label="Board and Build Profile Settings..." style="push"/>
+        </menu>
+        <menu id="io.github.niwantha33.zew.menu.workflow" label="Automate Workflow">
+          <command commandId="io.github.niwantha33.zew.workflowStudio" label="Workflow Studio (drag and drop)..." style="push"/>
+        </menu>
+        <menu id="io.github.niwantha33.zew.menu.build" label="Build Firmware">
+          <command commandId="io.github.niwantha33.zew.build" label="Build Selected Project" style="push"/>
+          <command commandId="io.github.niwantha33.zew.rebuild" label="Pristine Rebuild" style="push"/>
+          <command commandId="io.github.niwantha33.zew.nativeReports" label="Native Zephyr Reports..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.nativeSecurityEvidence" label="Import Native Security and SPDX Evidence..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.artifacts" label="Show Firmware Artifacts..." style="push"/>
+          <separator name="buildCancel" visible="true"/>
+          <command commandId="io.github.niwantha33.zew.cancel" label="Cancel Current Operation" style="push"/>
+        </menu>
+        <menu id="io.github.niwantha33.zew.menu.flash" label="Flash and Run">
+          <command commandId="io.github.niwantha33.zew.flash" label="Flash Selected Project..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.flashDebug" label="Flash and Debug..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.run" label="Run in Emulator..." style="push"/>
+        </menu>
+        <menu id="io.github.niwantha33.zew.menu.runDebug" label="Debug Firmware">
+          <command commandId="io.github.niwantha33.zew.debugWorkspace" label="Open Hardware Debug Workspace" style="push"/>
+          <command commandId="io.github.niwantha33.zew.debug" label="Debug Selected Application..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.attach" label="Attach Without Flashing..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.debugserver" label="Start Debug Server..." style="push"/>
+          <separator name="debugInspect" visible="true"/>
+          <command commandId="io.github.niwantha33.zew.socRegisters" label="Open Zephyr Peripherals (SVD)..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.targetMemory" label="Target Memory Browser..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.debugExpressionProbe" label="Inspect GDB Symbol..." style="push"/>
+        </menu>
+        <menu id="io.github.niwantha33.zew.menu.trace" label="Trace and Analyse">
+          <command commandId="io.github.niwantha33.zew.traceConsole" label="Debug Trace Console..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.trace" label="Capture RTOS Trace..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.observatoryOpen" label="Open RTOS Observatory..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.observatoryDsf" label="Configure Observatory Debug Bridge..." style="push"/>
+          <separator name="traceViews" visible="true"/>
+          <command commandId="io.github.niwantha33.zew.zephyrThreads" label="Zephyr Threads (Snapshot)..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.threadTimeline" label="Thread Timeline..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.cpuLoad" label="Zephyr CPU Load (Saved CTF)..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.taskDrift" label="Task Drift (Saved CTF)..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.contentionReport" label="Mutex and Contention Report..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.memoryProfile" label="Memory Profile..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.tracepointPlot" label="Tracepoint Plot..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.rtosInvestigation" label="Review Saved RTOS Capture..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.traceCompassIntegration" label="Trace Compass Integration..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.applicationConsole" label="UART Application Console..." style="push"/>
+        </menu>
+        <separator name="more" visible="true"/>
+        <menu id="io.github.niwantha33.zew.menu.tools" label="Tools and Setup">
+          <command commandId="io.github.niwantha33.zew.setup" label="Set Up Zephyr..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.tools" label="Manage SDK and Toolchains..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.debugTools" label="Manage OpenOCD Tools..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.diagnostics" label="Check Environment..." style="push"/>
+          <separator name="environment" visible="true"/>
+          <command commandId="io.github.niwantha33.zew.versionManager" label="Zephyr Version Manager..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.prepareParallelSources" label="Zephyr Versions and Parallel Sources..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.environmentManager" label="Project Environment Manager..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.editor" label="Refresh C/C++ Editor Settings" style="push"/>
+        </menu>
+        <menu id="io.github.niwantha33.zew.menu.advanced" label="Advanced Diagnostics">
+          <command commandId="io.github.niwantha33.zew.investigateBuildFailure" label="Investigate Build Failure..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.mcpConfiguration" label="Read-only MCP Configuration Preview..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.codeAssuranceStudio" label="Code Assurance and Human Review Studio..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.scanCodeRules" label="Scan Responsible AI Code Rules..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.signoffCodeRules" label="Sign Off AI-Written Code..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.humanizeCode" label="Humanize AI-Written Code..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.teamPatternBrief" label="Team Pattern Brief..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.faultAnalysis" label="Investigate Fatal Log..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.coredumpInvestigation" label="Investigate Saved Core Dump..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.umlClasses" label="Automatic UML..." style="push"/>
+        </menu>
+        <menu id="io.github.niwantha33.zew.menu.help" label="Help and Updates">
+          <command commandId="io.github.niwantha33.zew.quickHelp" label="Quick Help (offline)..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.documentation" label="Documentation and References..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.prepareParallelSources" label="Check Zephyr Versions..." style="push"/>
+           <command commandId="io.github.niwantha33.zew.checkUpdates" label="Check Workbench Updates..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.updateConnection" label="Configure Workbench Updates..." style="push"/>
+          <command commandId="io.github.niwantha33.zew.about" label="About Zephyr Workbench..." style="push"/>
+        </menu>
+      </menu>
+    </menuContribution>
+  </extension>
+  <!-- Selected code in the standard Eclipse text-editor context menu. -->
+  <extension point="org.eclipse.ui.menus">
+    <menuContribution locationURI="popup:#TextEditorContext?after=additions">
+      <command commandId="io.github.niwantha33.zew.quickHelp" label="Zephyr Quick Help for Selection..." style="push"/>
+    </menuContribution>
+  </extension>
+  <!-- Project Explorer / Package Explorer: a focused right-click entry for
+       Zephyr projects and project configuration descriptors only. -->
+  <extension point="org.eclipse.ui.menus">
+    <menuContribution locationURI="popup:org.eclipse.ui.popup.any?after=additions" allPopups="false">
+      <command commandId="io.github.niwantha33.zew.rebuild" label="Rebuild Project (Pristine)"
+               tooltip="Reconfigure and rebuild the selected Zephyr profile using West" style="push">
+        <visibleWhen checkEnabled="false">
+          <with variable="activeMenuSelection">
+            <count value="1"/>
+            <iterate ifEmpty="false">
+              <test property="io.github.niwantha33.zew.ui.isZephyrProjectRoot"
+                    value="true" forcePluginActivation="true"/>
+            </iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <command commandId="io.github.niwantha33.zew.projectSettings" label="Project Properties..."
+               tooltip="Open the selected Zephyr project properties" style="push">
+        <visibleWhen checkEnabled="false">
+          <with variable="activeMenuSelection">
+            <count value="1"/>
+            <iterate ifEmpty="false">
+              <test property="io.github.niwantha33.zew.ui.isZephyrProjectRoot"
+                    value="true" forcePluginActivation="true"/>
+            </iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <command commandId="io.github.niwantha33.zew.configurationStudio"
+               label="Open Zephyr Configuration..."
+               tooltip="Inspect Devicetree sources or open project settings"
+               style="push">
+        <visibleWhen checkEnabled="false">
+          <with variable="activeMenuSelection">
+            <count value="1"/>
+            <iterate ifEmpty="false">
+              <test property="io.github.niwantha33.zew.ui.isConfigurationStudioTarget"
+                    value="true" forcePluginActivation="true"/>
+            </iterate>
+          </with>
+        </visibleWhen>
+      </command>
+    </menuContribution>
+  </extension>
+  <extension point="org.eclipse.ui.menus">
+    <menuContribution locationURI="toolbar:org.eclipse.ui.main.toolbar?after=additions">
+      <toolbar id="io.github.niwantha33.zew.ui.buildAndFlash">
+        <command commandId="org.eclipse.ui.project.buildProject"
+            icon="platform:/plugin/org.eclipse.cdt.ui/icons/elcl16/build_exec.png"
+            label="Build Project" tooltip="Build selected project using its Eclipse builder" style="push"/>
+        <control id="io.github.niwantha33.zew.ui.profileQuickSelect"
+            class="io.github.niwantha33.zew.ui.ZephyrProfileToolbarContribution"/>
+        <command commandId="io.github.niwantha33.zew.flash" icon="icons/flash.png"
+            label="Flash Zephyr firmware" tooltip="Build and flash the selected Zephyr project" style="push">
+          <visibleWhen checkEnabled="false">
+            <not><with variable="activeWorkbenchWindow.activePerspective">
+              <equals value="io.github.niwantha33.zew.ui.beginnerPerspective"/>
+            </with></not>
+          </visibleWhen>
+        </command>
+        <command commandId="io.github.niwantha33.zew.flashDebug"
+            icon="icons/debug.png"
+            label="Native Debug" tooltip="Flash and Debug selected Zephyr application using CDT DSF-GDB" style="push">
+          <visibleWhen checkEnabled="false">
+            <not><with variable="activeWorkbenchWindow.activePerspective">
+              <equals value="io.github.niwantha33.zew.ui.beginnerPerspective"/>
+            </with></not>
+          </visibleWhen>
+        </command>
+      </toolbar>
+    </menuContribution>
+  </extension>
+  <!-- Compact debug-session toolbar, VS Code style: Continue, step, restart,
+       stop. It reuses the platform CDT debug commands (handlers, icons and
+       enablement come from org.eclipse.debug.ui), so the buttons are only
+       active while a debug session is running. Visible only in the Zephyr
+       Debug (Single Pane) perspective; the original Zephyr Hardware Debug
+       perspective is unchanged and keeps whatever toolbar it had, and the
+       stock Debug perspective already has these controls in its own Debug
+       view toolbar. -->
+  <extension point="org.eclipse.ui.menus">
+    <menuContribution locationURI="toolbar:org.eclipse.ui.main.toolbar?after=additions">
+      <toolbar id="io.github.niwantha33.zew.ui.debugSession">
+        <command commandId="org.eclipse.debug.ui.commands.Resume"
+            label="Continue" tooltip="Resume execution until the next breakpoint (F8)" style="push">
+          <visibleWhen checkEnabled="false">
+            <with variable="activeWorkbenchWindow.activePerspective">
+              <equals value="io.github.niwantha33.zew.ui.singlePaneDebugPerspective"/>
+            </with>
+          </visibleWhen>
+        </command>
+        <separator name="zew.debug.steps" visible="true"/>
+        <command commandId="org.eclipse.debug.ui.commands.StepOver"
+            label="Step Over" tooltip="Run the current line without entering a method call (F6)" style="push">
+          <visibleWhen checkEnabled="false">
+            <with variable="activeWorkbenchWindow.activePerspective">
+              <equals value="io.github.niwantha33.zew.ui.singlePaneDebugPerspective"/>
+            </with>
+          </visibleWhen>
+        </command>
+        <command commandId="org.eclipse.debug.ui.commands.StepInto"
+            label="Step Into" tooltip="Run the current line, entering a method call (F5)" style="push">
+          <visibleWhen checkEnabled="false">
+            <with variable="activeWorkbenchWindow.activePerspective">
+              <equals value="io.github.niwantha33.zew.ui.singlePaneDebugPerspective"/>
+            </with>
+          </visibleWhen>
+        </command>
+        <command commandId="org.eclipse.debug.ui.commands.StepReturn"
+            label="Step Out" tooltip="Finish the current method and stop in its caller (F7)" style="push">
+          <visibleWhen checkEnabled="false">
+            <with variable="activeWorkbenchWindow.activePerspective">
+              <equals value="io.github.niwantha33.zew.ui.singlePaneDebugPerspective"/>
+            </with>
+          </visibleWhen>
+        </command>
+        <separator name="zew.debug.restart" visible="true"/>
+        <command commandId="org.eclipse.debug.ui.commands.Restart"
+            label="Restart" tooltip="Restart the debug session" style="push">
+          <visibleWhen checkEnabled="false">
+            <with variable="activeWorkbenchWindow.activePerspective">
+              <equals value="io.github.niwantha33.zew.ui.singlePaneDebugPerspective"/>
+            </with>
+          </visibleWhen>
+        </command>
+        <command commandId="org.eclipse.debug.ui.commands.Terminate"
+            label="Stop" tooltip="Stop the debug session (Ctrl+F2)" style="push">
+          <visibleWhen checkEnabled="false">
+            <with variable="activeWorkbenchWindow.activePerspective">
+              <equals value="io.github.niwantha33.zew.ui.singlePaneDebugPerspective"/>
+            </with>
+          </visibleWhen>
+        </command>
+      </toolbar>
+    </menuContribution>
+  </extension>
+</plugin>
+

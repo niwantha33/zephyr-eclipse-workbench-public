@@ -1,0 +1,49 @@
+id: k_msgq_put
+title: Send a message between threads
+category: Message queues
+version: 4.4.0
+aliases: send queue message|message queue|send task message|enqueue data|post message|send to worker|interthread message
+signature: int k_msgq_put(struct k_msgq *msgq, const void *data, k_timeout_t timeout);
+source: https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/kernel.h#L5342
+related: K_MSGQ_DEFINE|k_msgq_get|k_msgq_init|k_msgq_purge
+## Explanation
+Send fixed-length bytes to a kernel queue. The receiving thread gets a copy of the message; the sender can reuse its local object once the call succeeds.
+## Parameters
+msgq: initialized queue. data: address of a message of the configured size. timeout: how long to wait for room. Return 0 on success, -ENOMSG for no-wait failure or purge, or -EAGAIN for expiration.
+## Example
+#include <zephyr/kernel.h>
+#include <stdint.h>
+
+K_MSGQ_DEFINE(samples, sizeof(uint32_t), 3, 4);
+
+static void collect(void *a, void *b, void *c)
+{
+    ARG_UNUSED(a);
+    ARG_UNUSED(b);
+    ARG_UNUSED(c);
+    for (;;) {
+        uint32_t value;
+        if (k_msgq_get(&samples, &value, K_FOREVER) == 0) {
+            printk("sample=%u\n", (unsigned int)value);
+        }
+    }
+}
+
+K_THREAD_DEFINE(collector, 1024, collect, NULL, NULL, NULL, 1, 0, 0);
+
+int main(void)
+{
+    uint32_t sequence = 0;
+    for (;;) {
+        uint32_t value = ++sequence;
+        int rc = k_msgq_put(&samples, &value, K_MSEC(20));
+        if (rc != 0) {
+            printk("sample dropped (%d)\n", rc);
+        }
+        k_sleep(K_MSEC(200));
+    }
+}
+## Requirements
+Kernel threads, memory for the queue and thread stack, and console/CONFIG_PRINTK if output is required. No board peripheral is used.
+## Mistakes
+Check the return code; timeout does not deliver the sample. Queueing a pointer copies the pointer value, not the pointed-to buffer. In interrupt context use K_NO_WAIT, never a blocking timeout.

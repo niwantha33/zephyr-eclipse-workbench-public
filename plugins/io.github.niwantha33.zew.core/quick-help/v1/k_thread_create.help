@@ -1,0 +1,41 @@
+id: k_thread_create
+title: Create a thread
+category: Threads
+version: 4.4.0
+aliases: create_task|create task|create a thread|start new thread|spawn worker|start task|thread creation
+signature: k_tid_t k_thread_create(struct k_thread *new_thread, k_thread_stack_t *stack, size_t stack_size, k_thread_entry_t entry, void *p1, void *p2, void *p3, int prio, uint32_t options, k_timeout_t delay);
+source: https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/kernel.h#L444-L450
+related: K_THREAD_DEFINE|K_THREAD_STACK_DEFINE|k_thread_join|k_thread_abort|k_sleep
+## Explanation
+Create a schedulable thread using a caller-provided control block and correctly declared stack. The returned thread identifier can be used for later thread operations.
+## Parameters
+new_thread: thread control block. stack and stack_size: stack memory and K_THREAD_STACK_SIZEOF(stack). entry: three-argument entry function. p1/p2/p3: entry arguments. prio: scheduling priority. options: thread options. delay: initial delay. Returns a k_tid_t.
+## Example
+#include <zephyr/kernel.h>
+
+K_THREAD_STACK_DEFINE(measurement_stack, 1024);
+static struct k_thread measurement_thread;
+
+static void measure(void *a, void *b, void *c)
+{
+    ARG_UNUSED(a);
+    ARG_UNUSED(b);
+    ARG_UNUSED(c);
+    for (unsigned int i = 0; i < 3U; ++i) {
+        printk("measurement %u\n", i);
+        k_sleep(K_MSEC(120));
+    }
+}
+
+int main(void)
+{
+    k_tid_t tid = k_thread_create(&measurement_thread, measurement_stack,
+                                  K_THREAD_STACK_SIZEOF(measurement_stack),
+                                  measure, NULL, NULL, NULL,
+                                  1, 0, K_NO_WAIT);
+    return k_thread_join(tid, K_FOREVER);
+}
+## Requirements
+Supervisor-mode kernel threads, a valid configured priority and adequate stack RAM; console/CONFIG_PRINTK if printing. Check stack usage for the actual board.
+## Mistakes
+Do not use a temporary local stack/control block or substitute sizeof for the stack-size macro. A returned entry function terminates its thread; it does not restart automatically.

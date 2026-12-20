@@ -1,0 +1,49 @@
+name: Multi-release Version Manager qualification
+
+# Deliberately opt-in: native installs and source checkouts are expensive.
+on:
+  workflow_dispatch:
+    inputs:
+      lifecycle:
+        description: 'Also qualify scratch-only repair, uninstall, restore and reinstall'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  native-windows-version-matrix:
+    runs-on: windows-2025
+    timeout-minutes: 360
+    steps:
+      - name: Checkout exact selected revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Select orchestration Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Plan and execute isolated native installs
+        shell: pwsh
+        env:
+          ZEW_QUALIFY_LIFECYCLE: ${{ inputs.lifecycle }}
+        run: |
+          $scratch = Join-Path $env:RUNNER_TEMP "zew-versions-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $flags = @()
+          if ($env:ZEW_QUALIFY_LIFECYCLE -eq "true") { $flags += "--lifecycle" }
+          python scripts/qualify_version_manager.py --output $scratch @flags
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/qualify_version_manager.py --output $scratch --execute @flags
+          exit $LASTEXITCODE
+      - name: Retain qualification report and phase logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: version-manager-qualification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/zew-versions-${{ github.run_id }}-${{ github.run_attempt }}/qualification.json
+            ${{ runner.temp }}/zew-versions-${{ github.run_id }}-${{ github.run_attempt }}/evidence-*/**/*.log
+          if-no-files-found: warn
+          retention-days: 7

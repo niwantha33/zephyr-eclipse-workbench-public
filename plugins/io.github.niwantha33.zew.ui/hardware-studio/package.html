@@ -1,0 +1,367 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardware Studio — Package &amp; signals</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1422;--panel:#142235;--line:#344861;--text:#ebf3fd;--muted:#a9bad1;--accent:#68d2ed;--gpio:#56c6a0;--candidate:#e9bb6c;--conflict:#ff9d9d;font:14px "Segoe UI",system-ui,sans-serif}
+:root.light{color-scheme:light;--bg:#edf2f8;--panel:#fff;--line:#aebed1;--text:#1b2c40;--muted:#43566c;--accent:#087b9c;--gpio:#147c58;--candidate:#875b0b;--conflict:#a12235}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 12px}p{margin:8px 0;line-height:1.45}small,.muted{color:var(--muted)}button,input,select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:7px}button{cursor:pointer}button:hover,button:focus-visible{border-color:var(--accent);outline:1px solid var(--accent)}button:disabled{opacity:.45;cursor:default}.spacer{flex:1}.layout{display:grid;grid-template-columns:minmax(180px,235px) minmax(400px,1fr) minmax(210px,280px);gap:12px;padding:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}.nodes{display:flex;flex-direction:column;gap:5px;max-height:64vh;overflow:auto}.nodes button{text-align:left;overflow-wrap:anywhere}.nodes button.active{border-color:var(--accent);color:var(--accent)}.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tools input{width:100%;min-width:0}.package-scroll{overflow:auto}.package{display:grid;grid-template-columns:118px minmax(390px,1fr) 118px;grid-template-rows:116px auto 116px;min-width:626px;gap:4px}.package[hidden]{display:none}.top,.bottom{grid-column:2;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}.top{grid-row:1}.bottom{grid-row:3}.left,.right{grid-row:2;display:grid;grid-template-rows:repeat(16,1fr);gap:2px}.left{grid-column:1}.right{grid-column:3}.chip{grid-column:2;grid-row:2;border:2px solid var(--line);border-radius:10px;display:grid;place-content:center;position:relative;text-align:center;background:var(--bg);min-height:360px}.chip:before{content:"";position:absolute;width:10px;height:10px;border-radius:50%;border:2px solid var(--muted);top:13px;left:13px}.pin{font-size:11px;padding:3px 2px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}.top .pin,.bottom .pin{writing-mode:vertical-rl}.pin.gpio{border-color:var(--gpio);color:var(--gpio)}.pin.candidate{border-color:var(--candidate);color:var(--candidate)}.pin.conflict{border-color:var(--conflict);color:var(--conflict);font-weight:bold}.conflict-text{color:var(--conflict);font-weight:600}.pin.selected{outline:2px solid var(--accent);outline-offset:-2px}.pin.related{background:var(--bg);font-weight:bold}.pin.special{color:var(--muted)}.pin.dim{opacity:.3}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-top:12px}.green{color:var(--gpio)}.amber{color:var(--candidate)}.linkrow{border-top:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}.linkrow button{margin:5px 4px 0 0}.route-scroll{max-height:420px;overflow:auto;margin-top:8px}.route-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}.route-table th,.route-table td{border-bottom:1px solid var(--line);padding:7px;vertical-align:top;overflow-wrap:anywhere}.route-table th{position:sticky;top:0;background:var(--panel);z-index:1}.route-table button{padding:4px 7px;text-align:left}.route-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}.route-heading h2{margin:0;flex:1}.notice{padding:10px 12px;border:1px solid var(--line);border-radius:6px;margin-bottom:12px;overflow-wrap:anywhere}@media(max-width:1050px){.layout{grid-template-columns:200px minmax(0,1fr)}.inspector{grid-column:1/-1}}@media(max-width:650px){.layout{grid-template-columns:minmax(0,1fr)}.inspector{grid-column:auto}.nodes{max-height:220px}}
+</style></head><body>
+<header><div><h1>Hardware Studio</h1><small>Physical package · peripheral connections</small></div><span class="spacer"></span><span id="context"></span><button id="theme">Theme</button><button id="refresh">Refresh</button></header>
+<div class="layout"><aside class="panel"><h2>Peripherals</h2><div class="tools"><input id="search" type="search" placeholder="Search controller or pin" aria-label="Search controller or pin"><select id="category" aria-label="Peripheral type"><option value="">All peripherals</option><option>GPIO</option><option>I2C</option><option>UART</option><option>SPI</option><option>CAN</option><option>ADC</option><option>PWM</option></select></div><div id="nodes" class="nodes"></div></aside>
+<main class="panel"><h2>MCU package · top view</h2><div id="notice" class="notice"></div><div class="package-scroll"><div id="package" class="package" hidden><div class="top" id="top"></div><div class="left" id="left"></div><div class="chip"><strong>MSPM0G3507</strong><p>PM / LQFP64</p><small>Board reference package</small></div><div class="right" id="right"></div><div class="bottom" id="bottom"></div></div></div><div class="legend"><span class="green">● Current default mux / enabled GPIO reference</span><span class="amber">● Other state, historical, disabled or unresolved</span><span class="conflict-text">! Potential shared pad / GPIO overlap</span><span>○ No observed mapping / unknown</span></div><p class="muted">No unreferenced pin is claimed free. Mappings show the generated configuration. Wiring and runtime state require on-board verification.</p><div class="route-heading"><h2>Peripheral signal routes</h2><select id="routeState" aria-label="Filter route evidence state"><option value="">All routes</option><option value="default">Default configuration</option><option value="alternate">Sleep / other state</option><option value="disabled">Disabled / reserved</option><option value="unknown">Unresolved / unknown</option><option value="historical">Historical evidence</option><option value="conflict">Potential shared pads</option></select></div><p class="muted">Logical SoC pad names, not package pin numbers. Default is a configured state, not a measurement.</p><p id="conflictSummary" class="muted" aria-live="polite"></p><p id="routeSummary" class="muted" aria-live="polite"></p><div class="route-scroll" tabindex="0" aria-label="Peripheral signal route table"><table class="route-table"><thead><tr><th>Controller</th><th>Signal / property</th><th>Pad</th><th>Pinctrl state</th><th>Evidence</th></tr></thead><tbody id="routeRows"></tbody></table></div></main>
+<aside class="panel inspector"><h2>Connection inspector</h2><div id="details"></div></aside></div>
+<script>
+"use strict";
+const DATA = __HARDWARE_STUDIO_DATA__;
+// BEGIN SHARED PIN ANALYSIS
+// Pin designations: TI SLASEX6C section 6.1 figure 6-2, factual pin identifiers.
+// Exact reference board device: TI SLAU873E section 1.4, MSPM0G3507SPMR.
+const PIN_NAMES = "PB13 PB14 PB15 PB16 PA12 PA13 PA14 PA15 PA16 PA17 PA18 PA19 PA20 PB17 PB18 PB19 PA21 PA22 PB20 PB21 PB22 PB23 PB24 PA23 PA24 PA25 PB25 PB26 PB27 PA26 PA27 VCORE PA0 PA1 PA28 PA29 PA30 NRST PA31 VDD VSS PA2 PA3 PA4 PA5 PA6 PB0 PB1 PA7 PB2 PB3 PB4 PB5 PA8 PA9 PA10 PA11 PB6 PB7 PB8 PB9 PB10 PB11 PB12".split(" ");
+function supportsBoard(board){return board==="lp_mspm0g3507"||board==="lp_mspm0g3507/mspm0g3507";}
+function gpioPin(edge,target){
+  if(!target||edge.kind!=="gpio"||!target.compatible.split(", ").includes("ti,mspm0-gpio"))return null;
+  const labels=target.labels.split(",");
+  const a=labels.includes("gpioa"),b=labels.includes("gpiob");
+  const m=/^\[\d+\] pin=(\d{1,2})$/.exec(edge.detail);
+  if(a===b||!m||Number(m[1])>31)return null;
+  const name="P"+(a?"A":"B")+Number(m[1]);
+  return PIN_NAMES.includes(name)?name:null;
+}
+function labelPin(edge,target){
+  if(!target||edge.kind!=="pinctrl")return null;
+  const candidates=new Set();
+  for(const label of target.labels.split(",")){
+    const m=/^(?:[a-z][a-z0-9]*_)+p([ab])(\d{1,2})$/.exec(label);
+    if(m){const name="P"+m[1].toUpperCase()+Number(m[2]);if(PIN_NAMES.includes(name))candidates.add(name);}
+  }
+  return candidates.size===1?[...candidates][0]:null;
+}
+function muxRecord(edge){
+  if(edge.kind!=="pinmux")return null;
+  const match=/^([a-zA-Z0-9_-]+) ([A-Z0-9.]+) (0x[0-9a-f]+)$/.exec(edge.detail);
+  return match?{state:match[1],pad:match[2],raw:match[3]}:null;
+}
+function muxPin(edge){return muxRecord(edge)?.pad||null;}
+function configuredStatus(nodes,node){
+  // The selected node AND its ancestors must be enabled; a child marked okay
+  // under a disabled bus is not an enabled route. Missing evidence is unknown.
+  let path=node.path, unknown=false;
+  while(path){
+    const entry=nodes.get(path);
+    if(!entry)unknown=true;
+    else if(entry.status==="disabled"||entry.status==="reserved"||/^fail(?:-|$)/.test(entry.status||""))return "disabled";
+    else if(entry.status!=="okay"&&entry.status!=="okay (default)"&&entry.status!=="ok")unknown=true;
+    if(path==="/")break;
+    path=path.slice(0,path.lastIndexOf("/"))||"/";
+  }
+  return unknown?"unknown":"enabled";
+}
+function routeState(data,nodes,link){
+  if(data.stale||data.freshness!=="current")return "historical";
+  const source=configuredStatus(nodes,link.source),target=configuredStatus(nodes,link.target);
+  if(source==="disabled"||target==="disabled")return "disabled";
+  if(source!=="enabled"||target!=="enabled")return "unknown";
+  if(link.kind==="mux"){
+    const record=muxRecord(link.edge);
+    return !record?"unknown":record.state==="default"?"default":"alternate";
+  }
+  if(link.kind==="gpio")return "gpio";
+  return "unknown";
+}
+function routeLabel(state){
+  return {default:"Configured default",alternate:"Alternate state",disabled:"Disabled / reserved",unknown:"Unresolved / unknown",historical:"Historical",gpio:"Enabled GPIO reference"}[state]||"Unknown";
+}
+function collect(data){
+  const nodes=new Map(data.nodes.map(n=>[n.path,n]));
+  if(!data.observed||data.state!=="built")return [];
+  const known=supportsBoard(data.board);
+  const stmDomain=stm32GpioDomain(data,nodes);
+  const nrfDomain=nordicGpioDomain(data,nodes);
+  const links=[];
+  const linkKey=(edge,state)=>JSON.stringify([edge.source,edge.target,state]);
+  const resolved=new Set(data.edges.filter(muxPin).map(e=>linkKey(e,e.detail.split(" ")[0])));
+  for(const e of data.edges){
+    const target=nodes.get(e.target),source=nodes.get(e.source);
+    if(!target||!source)continue;
+    const gpioCell=e.kind==="gpio"?/^\[\d+\] pin=(\d+)(?: port=[01])?$/.exec(e.detail):null;
+    const gpio=(known?gpioPin(e,target):stm32GpioPad(e,target,stmDomain)||nordicGpioPad(e,target,nrfDomain))||(gpioCell?"GPIO "+gpioCell[1]:null);
+    const mux=muxPin(e),unresolved=e.kind==="pinctrl"&&!resolved.has(linkKey(e,e.detail));
+    const candidate=known&&unresolved?labelPin(e,target):null;
+    const channel=e.kind==="io-channel"||e.kind==="pwm";
+    if(gpio||mux||unresolved||channel){
+      const link={pin:gpio||mux||candidate||"",kind:channel?"channel":gpio?"gpio":mux?"mux":candidate?"candidate":"state",edge:e,source,target};
+      link.routeState=routeState(data,nodes,link);
+      links.push(link);
+    }
+  }
+  return links;
+}
+// The observer resolves these mux encodings at the parent pinctrl node.
+ // Scope each pad to that exact controller; identical text is not a global pad ID.
+function tiGpioDomain(data,nodes){
+  // Only the existing qualified reference-board mapping is supported.
+  // Require the exact SoC and a unique TI pinctrl domain and bank label.
+  const has=(node,compatible)=>(node?.compatible||"").split(", ").includes(compatible);
+  if(!supportsBoard(data.board)||!has(nodes.get("/"),"ti,mspm0g3507"))return null;
+  const domains=[...nodes.values()].filter(n=>has(n,"ti,mspm0-pinctrl"));
+  if(domains.length!==1||configuredStatus(nodes,domains[0])!=="enabled")return null;
+  const banks=new Map();
+  for(const label of ["gpioa","gpiob"]){
+    const matches=[...nodes.values()].filter(n=>(n.labels||"").split(",").includes(label));
+    if(matches.length===1&&has(matches[0],"ti,mspm0-gpio")&&configuredStatus(nodes,matches[0])==="enabled")
+      banks.set(matches[0].path,matches[0]);
+  }
+  return {domain:domains[0].path,banks,compatible:"ti,mspm0-pinctrl"};
+}
+// Zephyr v4.4.0: boards/st/nucleo_f446re/{board.yml,nucleo_f446re.dts}
+// and dts/arm/st/f4/{stm32f446,stm32f4}.dtsi. These describe the exact
+// GPIO bank unit addresses under the STM32F446 pinctrl domain.
+function stm32GpioDomain(data,nodes){
+  if(data.board!=="nucleo_f446re"&&data.board!=="nucleo_f446re/stm32f446xx")return null;
+  const has=(node,compatible)=>(node?.compatible||"").split(", ").includes(compatible);
+  if(!has(nodes.get("/"),"st,stm32f446re-nucleo")||!has(nodes.get("/soc"),"st,stm32f446"))return null;
+  const domain="/soc/pin-controller@40020000";
+  const domains=[...nodes.values()].filter(n=>has(n,"st,stm32-pinctrl"));
+  if(domains.length!==1||domains[0].path!==domain||configuredStatus(nodes,domains[0])!=="enabled")return null;
+  const banks=new Map();
+  for(let index=0;index<8;index++){
+    const port=String.fromCharCode(65+index),label="gpio"+port.toLowerCase();
+    const path=domain+"/gpio@"+(0x40020000+index*0x400).toString(16);
+    const bank=nodes.get(path);
+    const matches=[...nodes.values()].filter(n=>(n.labels||"").split(",").includes(label));
+    if(!bank||matches.length!==1||matches[0]!==bank||!has(bank,"st,stm32-gpio"))continue;
+    // Reject a bank carrying multiple port labels, or a disabled ancestor.
+    const portLabels=(bank.labels||"").split(",").filter(l=>/^gpio[a-z]$/.test(l));
+    if(portLabels.length!==1||configuredStatus(nodes,bank)!=="enabled")continue;
+    banks.set(path,port);
+  }
+  return {domain,banks,compatible:"st,stm32-pinctrl"};
+}
+function stm32GpioPad(edge,target,domain){
+  if(!domain||!target||edge.kind!=="gpio")return null;
+  const port=domain.banks.get(target.path);
+  const match=/^\[\d+\] pin=(0|[1-9]|1[0-5])$/.exec(edge.detail);
+  return port&&match?"P"+port+match[1]:null;
+}
+// Zephyr v4.4.0 nRF52840 DK DTS, nrf52840.dtsi, nrf_common.dtsi
+// and nordic,nrf-gpio binding. The observer records the actual port property.
+function nordicGpioDomain(data,nodes){
+  if(data.board!=="nrf52840dk/nrf52840")return null; // exclude nRF52811 emulation and unqualified selection
+  const has=(node,compatible)=>(node?.compatible||"").split(", ").includes(compatible);
+  if(!has(nodes.get("/"),"nordic,nrf52840-dk-nrf52840"))return null;
+  const domain="/pin-controller";
+  const domains=[...nodes.values()].filter(n=>has(n,"nordic,nrf-pinctrl"));
+  if(domains.length!==1||domains[0].path!==domain||configuredStatus(nodes,domains[0])!=="enabled")return null;
+  const banks=new Map();
+  for(const [port,path] of [[0,"/soc/gpio@50000000"],[1,"/soc/gpio@50000300"]]){
+    const bank=nodes.get(path),label="gpio"+port;
+    const matches=[...nodes.values()].filter(n=>(n.labels||"").split(",").includes(label));
+    if(!bank||matches.length!==1||matches[0]!==bank||!has(bank,"nordic,nrf-gpio"))continue;
+    if((bank.labels||"").split(",").filter(l=>/^gpio\d+$/.test(l)).length!==1||configuredStatus(nodes,bank)!=="enabled")continue;
+    banks.set(path,port);
+  }
+  return {domain,banks,compatible:"nordic,nrf-pinctrl"};
+}
+function nordicGpioPad(edge,target,domain){
+  if(!domain||!target||edge.kind!=="gpio"||!domain.banks.has(target.path))return null;
+  const port=domain.banks.get(target.path);
+  const match=/^\[\d+\] pin=(0|[1-9]|[12][0-9]|3[01]) port=([01])$/.exec(edge.detail);
+  if(!match||Number(match[2])!==port||Number(match[1])>=(port===0?32:16))return null;
+  return "P"+port+"."+match[1].padStart(2,"0");
+}
+function sharedPadConflicts(data,links){
+  const byLink=new Map(),groups=new Map();
+  if(!data.observed||data.state!=="built"||data.stale||data.freshness!=="current")return {groups:[],byLink,checked:0,available:false};
+  const nodes=new Map(data.nodes.map(n=>[n.path,n]));
+  const formats=new Map([
+    ["ti,mspm0-pinctrl",/^P[AB](?:0|[1-9][0-9]?)$/],
+    ["st,stm32-pinctrl",/^P[A-QZ](?:0|[1-9]|1[0-5])$/],
+    ["nordic,nrf-pinctrl",/^P(?:0|[1-9][0-9]*)\.(?:0[0-9]|[12][0-9]|3[01])$/],
+    ["espressif,esp32-pinctrl",/^GPIO(?:0|[1-9][0-9]*)$/]
+  ]);
+  let checked=0;
+  for(const link of links){
+    if(link.kind!=="mux"||link.routeState!=="default")continue;
+    const record=muxRecord(link.edge);
+    if(!record||record.state!=="default"||record.pad!==link.pin)continue;
+    const domain=link.target.path.slice(0,link.target.path.lastIndexOf("/"))||"/";
+    const parent=nodes.get(domain);
+    if(!parent)continue;
+    const supported=(parent.compatible||"").split(", ").filter(c=>formats.has(c));
+    if(supported.length!==1||!formats.get(supported[0]).test(record.pad))continue;
+    const key=JSON.stringify([domain,supported[0],record.pad]);
+    let group=groups.get(key);
+    if(!group){group={domain,pad:record.pad,compatible:supported[0],owners:new Map(),links:[]};groups.set(key,group);}
+    if(!group.owners.has(link.source.path))group.owners.set(link.source.path,link.source);
+    group.links.push(link);
+    checked++;
+  }
+  // GPIO references only extend existing decoded default mux groups. Two
+  // GPIO users alone may be intentionally shared and are not findings here.
+  const gpioDomain=tiGpioDomain(data,nodes)||stm32GpioDomain(data,nodes)||nordicGpioDomain(data,nodes);
+  let gpioChecked=0;
+  if(gpioDomain){
+    for(const link of links){
+      if(link.kind!=="gpio"||link.routeState!=="gpio"||!gpioDomain.banks.has(link.target.path))continue;
+      const pad=gpioDomain.compatible==="ti,mspm0-pinctrl"?gpioPin(link.edge,link.target):gpioDomain.compatible==="st,stm32-pinctrl"?stm32GpioPad(link.edge,link.target,gpioDomain):nordicGpioPad(link.edge,link.target,gpioDomain);
+      if(!pad||pad!==link.pin)continue;
+      const key=JSON.stringify([gpioDomain.domain,gpioDomain.compatible,pad]);
+      const group=groups.get(key);
+      if(!group)continue;
+      // A reference from the same peripheral is not a second owner.
+      if(!group.links.some(mux=>mux.kind==="mux"&&mux.source.path!==link.source.path))continue;
+      group.owners.set(link.source.path,link.source);
+      group.links.push(link);
+      gpioChecked++;
+    }
+  }
+  const conflicts=[];
+  for(const group of groups.values()){
+    if(group.owners.size<2)continue;
+    group.mixed=group.links.some(link=>link.kind==="gpio");
+    conflicts.push(group);
+    for(const link of group.links)byLink.set(link,group);
+  }
+  return {groups:conflicts,byLink,checked,gpioChecked,available:true};
+}
+function visibleRoutes(links,query,category,state,conflicts=new Map()){
+  const q=query.trim().toLowerCase(),cat=category.toLowerCase();
+  return links.filter(link=>{
+    if(!["mux","candidate","state"].includes(link.kind)&&!(state==="conflict"&&link.kind==="gpio"&&conflicts.has(link)))return false;
+    if(state==="conflict"?!conflicts.has(link):state&&link.routeState!==state)return false;
+    const owner=[link.source.path,link.source.name,link.source.labels,link.source.compatible].join(" ").toLowerCase();
+    if(cat&&!owner.includes(cat)&&!(cat==="uart"&&/serial|usart/.test(owner))&&!(cat==="gpio"&&link.kind==="gpio"))return false;
+    const text=[owner,link.pin,link.edge.property,link.edge.detail,link.target.path,routeLabel(link.routeState)].join(" ").toLowerCase();
+    return !q||text.includes(q);
+  });
+}
+function summarizePinConflicts(data){
+  const report=sharedPadConflicts(data,collect(data));
+  return {state:!report.available?"unavailable":!report.checked?"no-routes":"checked",
+    checked:report.checked,count:report.groups.length,
+    groups:report.groups.slice(0,12).map(g=>({pad:g.pad,domain:g.domain,mixed:g.mixed,owners:g.owners.size}))};
+}
+// END SHARED PIN ANALYSIS
+// DOM rendering below; data is inserted only using textContent.
+const $=id=>document.getElementById(id);
+const nodes=new Map(DATA.nodes.map(n=>[n.path,n]));
+const links=collect(DATA);
+const conflictReport=sharedPadConflicts(DATA,links);
+let selectedPin="",focus=nodes.has(DATA.focus)?DATA.focus:"";
+const pinButtons=new Map();
+function host(action,value=""){if(typeof zewHardwareAction==="function")zewHardwareAction(action,value);}
+function el(tag,text,cls){const x=document.createElement(tag);if(text)x.textContent=text;if(cls)x.className=cls;return x;}
+function action(text,fn){const x=el("button",text);x.type="button";x.addEventListener("click",fn);return x;}
+function nodeLabel(n){return n.labels||n.name;}
+function related(l){return l.source.path===focus||l.target.path===focus;}
+function renderPins(){
+  const query=$("search").value.trim().toUpperCase();
+  for(const [name,button] of pinButtons){
+    const all=links.filter(l=>l.pin===name);
+    const shared=all.some(l=>conflictReport.byLink.has(l)&&l.pin===name&&conflictReport.byLink.get(l).compatible==="ti,mspm0-pinctrl");
+    button.className="pin"+(shared?" conflict":all.some(l=>l.routeState==="default"||l.routeState==="gpio")?" gpio":all.length?" candidate":!/^P[AB]\d+$/.test(name)?" special":"");
+    button.setAttribute("aria-label",button.title+(shared?" · potential shared default pad":""));
+    if(name===selectedPin)button.classList.add("selected");
+    if(all.some(related))button.classList.add("related");
+    if(query&&/^P[AB]\d+$/.test(query)&&name!==query)button.classList.add("dim");
+    button.setAttribute("aria-pressed",String(name===selectedPin));
+  }
+}
+function renderNodes(){
+  const root=$("nodes");root.replaceChildren();
+  const q=$("search").value.trim().toLowerCase(),cat=$("category").value.toLowerCase();
+  const peripheral=/gpio|i2c|uart|serial|spi|can|adc|pwm|timer/i;
+  for(const n of DATA.nodes){
+    const text=[n.name,n.labels,n.compatible,n.path].join(" ").toLowerCase();
+    const associated=links.filter(l=>l.source.path===n.path||l.target.path===n.path);
+    if(!peripheral.test(n.name+" "+n.compatible+" "+n.labels)&&!associated.some(l=>l.kind==="channel"||l.kind==="gpio"))continue;
+    if(cat&&!text.includes(cat)&&!(cat==="uart"&&text.includes("serial"))
+      &&!associated.some(l=>cat==="gpio"&&l.kind==="gpio"||l.kind==="channel"&&(cat==="pwm"&&l.edge.kind==="pwm"
+        ||cat==="adc"&&l.edge.kind==="io-channel"&&/adc/i.test(l.target.name+" "+l.target.compatible+" "+l.target.labels))))continue;
+    if(q&&!text.includes(q)&&!associated.some(l=>l.pin.toLowerCase().includes(q)||l.edge.property.toLowerCase().includes(q)||l.edge.detail.toLowerCase().includes(q)))continue;
+    const b=action(nodeLabel(n)+" · "+n.status,()=>{focus=n.path;selectedPin="";renderPins();renderNodes();renderDetails();host("focus",n.path);});
+    if(n.path===focus)b.classList.add("active");root.append(b);
+  }
+  if(!root.children.length)root.append(el("p","No matching generated peripheral nodes.","muted"));
+}
+function renderDetails(){
+  const root=$("details");root.replaceChildren();
+  if(selectedPin)root.append(el("h2",selectedPin+" · package pin "+(PIN_NAMES.indexOf(selectedPin)+1)));
+  else if(focus)root.append(el("h2",nodeLabel(nodes.get(focus))));
+  else root.append(el("p","Select a pin or peripheral to inspect connections.","muted"));
+  const selected=links.filter(l=>selectedPin?l.pin===selectedPin:focus&&related(l));
+  if((selectedPin||focus)&&!selected.length)root.append(el("p","No resolved pin mapping in this observation. Availability is unknown.","muted"));
+  for(const l of selected){
+    const row=el("div","","linkrow");
+    const mapping=l.kind==="channel"?(l.edge.kind==="pwm"?"PWM controller channel":"I/O controller channel")+" · logical reference, pad not established":l.kind==="gpio"?"GPIO reference":l.kind==="mux"?l.edge.property+" · resolved pinmux":l.kind==="candidate"?"Label candidate · mux unverified":"Pinctrl state · pad unresolved";
+    row.append(el("strong",(l.pin?l.pin+" · ":"")+mapping,l.routeState==="default"||l.routeState==="gpio"?"green":"amber"));
+    row.append(el("p",nodeLabel(l.source)+" → "+nodeLabel(l.target)));
+    row.append(el("small",l.edge.property+" · "+l.edge.detail+" · "+l.source.status));
+    if(l.kind!=="channel")row.append(el("p",routeLabel(l.routeState),l.routeState==="default"||l.routeState==="gpio"?"green":"amber"));
+    const shared=conflictReport.byLink.get(l);
+    if(shared){
+      row.append(el("p",(shared.mixed?"Potential GPIO / mux overlap ":"Potential shared default pad ")+shared.pad+" · "+shared.owners.size+" owners","conflict-text"));
+      row.append(el("small","Pinctrl controller: "+shared.domain));
+      for(const owner of [...shared.owners.values()].slice(0,12)){
+        if(owner.path!==l.source.path)row.append(action("Inspect "+nodeLabel(owner),()=>host("focus",owner.path)));
+      }
+      if(shared.owners.size>12)row.append(el("small","Additional owners: use the potential shared pads route filter."));
+    }
+    const configuration=action("Configuration Studio",()=>host("configuration",l.source.path));
+    configuration.disabled=!DATA.project||!DATA.build||!DATA.board||!DATA.profile;
+    row.append(configuration,action("DTS Topology",()=>host("topology",l.source.path)),
+      action("Source",()=>host("source",l.source.path)));
+    if(l.kind==="channel"&&l.target.path!==focus)
+      row.append(action("Inspect controller routes",()=>host("focus",l.target.path)));
+    root.append(row);
+  }
+  if(focus){
+    const configuration=action("Open selected controller in Configuration Studio",()=>host("configuration",focus));
+    configuration.disabled=!DATA.project||!DATA.build||!DATA.board||!DATA.profile;
+    root.append(configuration,action("Open selected node in DTS Topology",()=>host("topology",focus)));
+  }
+}
+function renderRoutes(){
+  const root=$("routeRows");root.replaceChildren();
+  const matches=visibleRoutes(links,$("search").value,$("category").value,$("routeState").value,conflictReport.byLink);
+  const summary=$("conflictSummary");
+  const count=conflictReport.groups.length;
+  summary.className=count?"conflict-text":"muted";
+  summary.textContent=!conflictReport.available?"Shared-pad check unavailable: current binding-aware build evidence required."
+    :!conflictReport.checked?"No eligible resolved default mux routes to compare. Pin availability unknown."
+    :count?count+" potential shared pad group(s) across "+conflictReport.checked+" default mux routes and "+conflictReport.gpioChecked+" matching GPIO references (all categories). Review the owners."
+    :"No potential shared pads detected among "+conflictReport.checked+" eligible routes. This is not a pin availability or safety check.";
+  const limit=200;
+  $("routeSummary").textContent=matches.length?("Showing "+Math.min(limit,matches.length)+" of "+matches.length+" matching routes"+(matches.length>limit?" · narrow the search":"")):"No matching pinctrl routes in this observation. Missing mappings are unknown.";
+  for(const l of matches.slice(0,limit)){
+    const tr=el("tr"),controller=el("td"),record=muxRecord(l.edge);
+    controller.append(action(nodeLabel(l.source),()=>host("focus",l.source.path)));
+    tr.append(controller,el("td",l.kind==="mux"||l.kind==="gpio"?l.edge.property:"Pinctrl reference"),
+      el("td",l.kind==="mux"||l.kind==="gpio"?l.pin:l.kind==="candidate"?l.pin+" (label only)":"Unresolved"),
+      el("td",record?record.state:l.kind==="gpio"?"GPIO reference":l.edge.detail||"Unknown"),
+      el("td",conflictReport.byLink.has(l)?(conflictReport.byLink.get(l).mixed?"Potential GPIO / mux overlap":"Potential shared default pad")+" · "+conflictReport.byLink.get(l).owners.size+" owners":routeLabel(l.routeState),
+        conflictReport.byLink.has(l)?"conflict-text":l.routeState==="default"?"green":"amber"));
+    root.append(tr);
+  }
+}
+function addPins(id,numbers){
+  for(const n of numbers){const name=PIN_NAMES[n-1],b=action(n+" "+name,()=>{selectedPin=name;renderPins();renderDetails();});b.title="Physical pin "+n+" · "+name;b.setAttribute("aria-label",b.title);pinButtons.set(name,b);$(id).append(b);}
+}
+const sequence=(start,count,step=1)=>Array.from({length:count},(_,i)=>start+i*step);
+document.documentElement.classList.toggle("light",DATA.theme==="light");
+$("theme").onclick=()=>{const light=document.documentElement.classList.toggle("light");host("theme",light?"light":"dark");};
+$("refresh").onclick=()=>host("refresh");
+$("search").oninput=()=>{renderNodes();renderPins();renderRoutes();};
+$("category").onchange=()=>{renderNodes();renderRoutes();};
+$("routeState").onchange=renderRoutes;
+$("context").textContent=[DATA.project,DATA.board,DATA.profile].filter(Boolean).join(" · ")||"Select a Zephyr project";
+const known=supportsBoard(DATA.board);
+$("package").hidden=!known;
+const evidenceStatus=!DATA.observed?"Build evidence unavailable.":DATA.stale?(DATA.freshness==="changed"?"Build changed · references are historical. ":"Freshness unverified · references are historical. ")+(DATA.freshnessDetail||""):DATA.state!=="built"?"Binding-aware references unavailable.":"Tracked input hashes match. Select a peripheral to inspect generated DTS connections.";
+$("notice").textContent=(known?"Reference package: TI SLASEX6C Fig. 6-2 / SLAU873E §1.4. ":"Package numbering is unavailable for this board. ")+evidenceStatus;
+if(known){addPins("top",sequence(64,16,-1));addPins("left",sequence(1,16));addPins("right",sequence(48,16,-1));addPins("bottom",sequence(17,16));}
+renderPins();renderNodes();renderDetails();renderRoutes();
+</script></body></html>

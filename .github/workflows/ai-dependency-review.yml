@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+name: AI dependency evidence checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ai-dependency-evidence:
+    name: AI dependency review policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Run offline policy regressions
+        run: python3 -m unittest discover -s tests/tools -p test_ai_ci_policy.py
+      - name: Audit exact candidate and dependency changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ -n "$BASE" && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+            args+=(--base "$BASE")
+          fi
+          python3 scripts/ai_ci_policy.py "${args[@]}"

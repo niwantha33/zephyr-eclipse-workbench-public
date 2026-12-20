@@ -1,0 +1,41 @@
+id: k_sem_take
+title: Wait for a semaphore
+category: Semaphores
+version: 4.4.0
+aliases: wait for semaphore|wait semaphore|take sem|pend semaphore|wait for signal|signal task|synchronize task|acquire semaphore
+signature: int k_sem_take(struct k_sem *sem, k_timeout_t timeout);
+source: https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/kernel.h#L3745
+related: K_SEM_DEFINE|k_sem_init|k_sem_give|k_sem_reset
+## Explanation
+Consume one available semaphore token. A thread can wait when the count is zero. This is signalling, not ownership of a resource.
+## Parameters
+sem: initialized semaphore. timeout: maximum wait duration. Returns 0 for a consumed token, -EBUSY for immediate failure, or -EAGAIN on timeout/reset.
+## Example
+#include <zephyr/kernel.h>
+
+K_SEM_DEFINE(heartbeat_ready, 0, 1);
+
+static void heartbeat_expiry(struct k_timer *timer)
+{
+    ARG_UNUSED(timer);
+    k_sem_give(&heartbeat_ready);
+}
+
+K_TIMER_DEFINE(heartbeat_timer, heartbeat_expiry, NULL);
+
+int main(void)
+{
+    k_timer_start(&heartbeat_timer, K_MSEC(100), K_MSEC(500));
+    for (;;) {
+        int rc = k_sem_take(&heartbeat_ready, K_SECONDS(1));
+        if (rc == 0) {
+            printk("heartbeat\n");
+        } else {
+            printk("heartbeat missing (%d)\n", rc);
+        }
+    }
+}
+## Requirements
+Kernel timer and thread support. Console/CONFIG_PRINTK for printed messages. The timer callback only gives a semaphore, which is ISR-safe.
+## Mistakes
+A binary semaphore coalesces repeated gives at its maximum count; it is not a lossless event counter. Only K_NO_WAIT is valid when taking a semaphore in an ISR.

@@ -1,0 +1,391 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Build development update site
+on:
+  workflow_dispatch:
+  # Run on every PR, including documentation-only changes: a required check
+  # must not remain pending or be bypassed by workflow path filters.
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: workbench-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # Python 3.9 is no longer in the ubuntu-24.04 tool cache. setup-python
+  # fetched its release from GitHub twice and hit repeated 504 gateway errors.
+  # Test real CPython 3.9 without that GitHub release download, from a
+  # pinned, multi-platform Docker Official Image index.
+  evidence-pytest39:
+    name: Evidence CLI pytest (Python 3.9)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: python:3.9.25-slim-bookworm@sha256:a02e9c5406c416c504d6c9a1a306ff4080c3173f1008d192f953bd20382a2d5c
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Confirm CPython version
+        run: python -c "import sys; assert sys.version_info[:2] == (3, 9), sys.version"
+      - name: Install Evidence CLI package and pytest
+        run: python -m pip install --disable-pip-version-check -e . pytest==8.4.2
+      - name: Run complete offline Python regression and UI contract suite
+        run: |
+          python -m pytest -q tests/pytest
+          zew --version
+          python zew.py --version
+
+  evidence-pytest:
+    name: Evidence CLI pytest (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.13']
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up matrix Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install Evidence CLI package and pytest
+        run: python -m pip install --disable-pip-version-check -e . pytest==8.4.2
+      - name: Run complete offline Python regression and UI contract suite
+        run: |
+          python -m pytest -q tests/pytest
+          zew --version
+          python zew.py --version
+
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      site_sha256: ${{ steps.seal-site.outputs.sha256 }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Select runner's open-source JDK 21
+        shell: bash
+        run: |
+          test -d "$JAVA_HOME_21_X64"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      - name: Cache Maven repository for the exact dependency inputs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: zew-maven-v1-${{ runner.os }}-${{ runner.arch }}-jdk21-${{ hashFiles('**/pom.xml', 'releng/**/*.target', '.mvn/**') }}
+      - name: Audit CI dependency references and test evidence tooling
+        run: |
+          python3 scripts/ci_evidence.py audit
+          python3 -m unittest discover -s tests/ci -p 'test_*.py'
+      - name: Install pinned test metadata dependencies
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.3 west==1.5.0 kconfiglib==14.1.0 jsonschema==4.25.1
+      - name: Exercise process and command core
+        run: python3 scripts/test_core.py
+      - name: Inventory committed source provenance and verify device-data boundary
+        run: |
+          set -euo pipefail
+          python3 scripts/source_provenance.py --check-device-data > "$RUNNER_TEMP/zew-source-provenance.json"
+      - name: Retain source provenance inventory for owner review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zew-source-provenance
+          path: ${{ runner.temp }}/zew-source-provenance.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Produce advisory responsible-code assurance evidence
+        env:
+          RAC_BASE_COMMIT: ${{ github.event.pull_request.base.sha || '' }}
+          RAC_EXPECTED_HEAD: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--classes build-core-tests --profile advisory --expected-head "$RAC_EXPECTED_HEAD")
+          if [[ -n "$RAC_BASE_COMMIT" ]]; then args+=(--base-commit "$RAC_BASE_COMMIT"); fi
+          python3 scripts/code_assurance.py "${args[@]}" > "$RUNNER_TEMP/zew-code-assurance.json"
+      - name: Retain advisory responsible-code assurance evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zew-code-assurance
+          path: ${{ runner.temp }}/zew-code-assurance.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Test Zephyr C/C++ first-letter completion policy
+        run: python3 scripts/test_smart_completion.py
+      - name: Verify live CTF remains an unsupported UI stub
+        run: python3 scripts/test_live_trace_stub.py
+      - name: Test visual Workflow Studio file contract (Java 21)
+        run: python3 scripts/test_workflow_definition.py
+      - name: Install LLVM lld for genuine host-format validation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends lld
+          command -v ld.lld
+      - name: Inspect genuine GNU and LLVM host linker outputs
+        run: python3 scripts/evidence_native_linker_smoke.py
+      - name: Package deterministic offline CLI
+        run: |
+          mkdir -p build-cli
+          python3 scripts/package_cli.py --output build-cli/zew-0.1.1.pyz > build-cli/SHA256SUMS
+          python3 build-cli/zew-0.1.1.pyz --version
+      - name: Retain Phase-0 CLI distribution
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: zew-evidence-cli-prototype
+          path: build-cli/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build plug-ins and p2 repository (bounded Tycho Central recovery)
+        # The pinned Tycho 5.0.4 is published to Maven Central, but Linux
+        # runner caches/CDNs can return an intermittent false 404.
+        # Reuse our tested fail-closed retry: exactly three attempts, -U,
+        # no repository or version replacement; ordinary compilation/test/p2
+        # failures exit immediately. Qualifier never changes across attempts.
+        run: |
+          zew_test_qualifier="$(date -u +%Y%m%d%H%M%S)"
+          python3 scripts/retry_maven_tycho.py --qualifier "$zew_test_qualifier"
+      - name: Verify packaged site
+        run: python3 scripts/verify_site.py
+      - name: Compile and exercise installed native Eclipse UI before merge
+        env:
+          ZEW_SCREENSHOT_DIR: ${{ github.workspace }}/release-smoke-screenshots
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gdb gdbserver
+          mkdir -p "$RUNNER_TEMP/zew-eclipse"
+          curl --fail --location --retry 3 \
+            https://download.eclipse.org/eclipse/downloads/drops4/R-4.41-202608281142/eclipse-platform-4.41-linux-gtk-x86_64.tar.gz \
+            -o "$RUNNER_TEMP/eclipse-platform.tar.gz"
+          (cd "$RUNNER_TEMP" && sha512sum --check "$GITHUB_WORKSPACE/scripts/eclipse-platform-4.41-linux.sha512")
+          tar -xzf "$RUNNER_TEMP/eclipse-platform.tar.gz" -C "$RUNNER_TEMP/zew-eclipse"
+          ECLIPSE="$RUNNER_TEMP/zew-eclipse/eclipse"
+          LAUNCHERS=("$ECLIPSE"/plugins/org.eclipse.equinox.launcher_*.jar)
+          java -jar "${LAUNCHERS[0]}" -nosplash -application org.eclipse.equinox.p2.director \
+            -destination "$ECLIPSE" -profile SDKProfile -roaming \
+            -repository https://download.eclipse.org/eclipse/updates/4.41/R-4.41-202608281142/,https://download.eclipse.org/tools/cdt/releases/12.6/cdt-12.6.0/,https://download.eclipse.org/releases/2026-09/202609091000/ \
+            -installIU org.eclipse.cdt.core,org.eclipse.cdt.ui,org.eclipse.cdt.debug.core,org.eclipse.cdt.dsf.gdb,org.eclipse.cdt.dsf.gdb.ui,org.eclipse.cdt.cmake.ui,org.eclipse.cdt.build.gcc.core
+          xvfb-run -a python3 scripts/build_failure_smoke.py \
+            --eclipse "$ECLIPSE" --java-home "$JAVA_HOME" --site releng/repository/target/repository
+          xvfb-run -a -s '-screen 0 1920x1080x24' python3 scripts/editor_smoke.py --native-workbench \
+            --eclipse "$ECLIPSE" --java-home "$JAVA_HOME" --site releng/repository/target/repository
+          # Repeat with the exact same screenshot-free environment as the main
+          # publishing workflow. This caught a real UI failure invisible in PR CI.
+          # The existing second installed-Workbench pass now also tests
+          # narrow laptop geometry; preserve the real screenshots separately.
+          ZEW_SCREENSHOT_DIR="$GITHUB_WORKSPACE/release-smoke-screenshots/laptop-1366" \
+            xvfb-run -a -s '-screen 0 1366x768x24' python3 scripts/editor_smoke.py --native-workbench \
+            --eclipse "$ECLIPSE" --java-home "$JAVA_HOME" --site releng/repository/target/repository
+      - name: Inventory installed Linux Eclipse host and licence evidence
+        run: |
+          set -euo pipefail
+          python3 scripts/eclipse_host_inventory.py --eclipse "$RUNNER_TEMP/zew-eclipse/eclipse" \
+            --site releng/repository/target/repository --commit "$GITHUB_SHA" \
+            --output "$RUNNER_TEMP/zew-eclipse-host-linux.json"
+      - name: Retain Linux Eclipse host inventory
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zew-eclipse-host-linux
+          path: ${{ runner.temp }}/zew-eclipse-host-linux.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain native Eclipse screenshots from the actual installed UI
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zephyr-native-ui-evidence
+          path: release-smoke-screenshots/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Seal verified candidate site for Windows provisioning
+        id: seal-site
+        run: |
+          set -euo pipefail
+          digest=$(python3 scripts/site_tree_digest.py releng/repository/target/repository)
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+      - name: Retain private development update site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zephyr-eclipse-workbench-development-site
+          path: releng/repository/target/repository/
+          if-no-files-found: error
+          retention-days: 7
+
+
+  windows-firmware:
+    name: Native Windows managed firmware matrix
+    runs-on: windows-2025
+    timeout-minutes: 100
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Select runner JDK 21
+        shell: pwsh
+        run: |
+          "JAVA_HOME=$env:JAVA_HOME_21_X64" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "$env:JAVA_HOME_21_X64\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Install pinned test-only metadata dependencies
+        run: python -m pip install --disable-pip-version-check PyYAML==6.0.3 west==1.5.0 kconfiglib==14.1.0 jsonschema==4.25.1
+      - name: Run Windows unit and fault-injection tests
+        run: python scripts/test_core.py
+      - name: Fresh pinned managed environment
+        env:
+          ZEW_CI_SDK_ASSET_API: '1'
+        run: python scripts/windows_firmware_matrix.py --root C:/zew-ci --setup-only
+      - name: Check optional CTF RTT patch against exact pinned Zephyr (read-only)
+        shell: pwsh
+        run: |
+          python firmware/trace/zephyr44/apply_pinned_backend.py --zephyr-base C:/zew-ci/workspace/zephyr
+      - name: Cross-vendor managed firmware matrix including ADC diagnostic
+        env:
+          ZEW_CI_SDK_ASSET_API: '1'
+        run: python scripts/windows_firmware_matrix.py --root C:/zew-ci --run-only
+      - name: Qualify all seven real firmware evidence reports
+        run: python scripts/qualify_firmware_matrix.py --input windows-firmware-results.json --output windows-firmware-qualification.json
+      - name: Compile Visual System Designer generated firmware (no target access)
+        run: python scripts/vsd_generated_firmware_build.py --root C:/zew-ci --output vsd-generated-build.json
+      - name: Build real pinned Zephyr framed trace firmware on MSPM0 STM32 ESP32-C3
+        run: python scripts/trace_firmware_build_matrix.py --root C:/zew-ci --output trace-firmware-matrix.json
+      - name: Inventory qualified managed Windows host tools
+        run: python scripts/managed_tool_inventory.py --root C:/zew-ci --commit ${{ github.sha }} --output windows-managed-tool-inventory.json
+      - name: Capture exact debugger versions and optional tool availability
+        if: always()
+        run: python scripts/debugger_version_evidence.py --root C:/zew-ci --output debugger-version-evidence.json
+      - name: Retain verified target results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-firmware-evidence
+          path: |
+            windows-firmware-results.json
+            windows-firmware-qualification.json
+            vsd-generated-build.json
+            windows-firmware-licence-evidence.json
+            trace-firmware-matrix.json
+            windows-managed-tool-inventory.json
+            debugger-version-evidence.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  windows-installation:
+    name: Fresh Windows x64 p2 provisioning
+    needs: [package]
+    runs-on: windows-2025
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Restore candidate p2 site from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zephyr-eclipse-workbench-development-site
+          path: candidate-p2
+      - name: Verify candidate site digest
+        shell: pwsh
+        env:
+          EXPECTED_SITE_SHA: ${{ needs.package.outputs.site_sha256 }}
+        run: |
+          $actual = python scripts/site_tree_digest.py candidate-p2
+          if ($LASTEXITCODE -ne 0 -or $env:EXPECTED_SITE_SHA -notmatch '^[a-f0-9]{64}$' -or $actual -cne $env:EXPECTED_SITE_SHA) {
+            throw 'Candidate p2 site digest mismatch'
+          }
+      - name: Prepare fresh checksum-pinned Windows Eclipse and CDT
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $java = Join-Path $env:JAVA_HOME_21_X64 'bin/java.exe'
+          if (!(Test-Path -LiteralPath $java -PathType Leaf)) { throw 'JDK 21 missing' }
+          $root = Join-Path $env:RUNNER_TEMP 'zew-fresh-win-p2'
+          if (Test-Path -LiteralPath $root) { throw 'Fresh qualification directory already exists' }
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $archive = Join-Path $root 'eclipse-platform.zip'
+          curl.exe --fail --location --retry 3 --connect-timeout 30 --max-time 300 --output $archive 'https://download.eclipse.org/eclipse/downloads/drops4/R-4.41-202608281142/eclipse-platform-4.41-win32-win32-x86_64.zip'
+          if ($LASTEXITCODE -ne 0) { throw 'Eclipse download failed' }
+          $expected = '6d1599cde7e84608276c15ea7f45c72ba7b1bdadbd92c4873770f7282eb1b2e38408ee57836471d6f6a8e88113a59aae054e40c4beea618bfdc967882bfe1852'
+          if ((Get-FileHash -Algorithm SHA512 -LiteralPath $archive).Hash.ToLowerInvariant() -cne $expected) {
+            throw 'Windows Eclipse SHA512 mismatch'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $root
+          $eclipse = Join-Path $root 'eclipse'
+          $launchers = @(Get-ChildItem -LiteralPath (Join-Path $eclipse 'plugins') -Filter 'org.eclipse.equinox.launcher_*.jar')
+          if ($launchers.Count -ne 1) { throw 'Expected exactly one Eclipse launcher' }
+          $cdtArgs = @('-jar', $launchers[0].FullName, '-nosplash', '-application', 'org.eclipse.equinox.p2.director',
+            '-destination', $eclipse, '-profile', 'SDKProfile', '-roaming',
+            '-repository', 'https://download.eclipse.org/eclipse/updates/4.41/R-4.41-202608281142/,https://download.eclipse.org/tools/cdt/releases/12.6/cdt-12.6.0/,https://download.eclipse.org/releases/2026-09/202609091000/',
+            '-installIU', 'org.eclipse.cdt.core,org.eclipse.cdt.ui,org.eclipse.cdt.debug.core,org.eclipse.cdt.dsf.gdb,org.eclipse.cdt.dsf.gdb.ui,org.eclipse.cdt.cmake.ui,org.eclipse.cdt.build.gcc.core')
+          & $java @cdtArgs
+          if ($LASTEXITCODE -ne 0) { throw 'CDT provisioning failed' }
+          python scripts/windows_p2_install_smoke.py --eclipse $eclipse --java $java --site candidate-p2 --recovery --history-rollback --evidence (Join-Path $env:RUNNER_TEMP 'zew-windows-p2-recovery.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Windows Workbench provisioning failed' }
+          python scripts/eclipse_host_inventory.py --eclipse $eclipse --site candidate-p2 --commit $env:GITHUB_SHA --output (Join-Path $env:RUNNER_TEMP 'zew-eclipse-host-windows.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Windows host inventory failed' }
+      - name: Retain Windows Eclipse host inventory
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zew-eclipse-host-windows
+          path: |
+            ${{ runner.temp }}/zew-eclipse-host-windows.json
+            ${{ runner.temp }}/zew-windows-p2-recovery.json
+          if-no-files-found: error
+          retention-days: 7
+
+  # This is the *single* status to require in branch protection. It cannot
+  # pass until native Eclipse, full 7-target Windows, and Python matrix jobs succeed.
+  # Repository admins must configure it as a required check; this workflow
+  # cannot change protected branch settings by itself.
+  evidence-qualification-gate:
+    name: Evidence qualification gate
+    if: ${{ always() }}
+    needs: [package, windows-firmware, windows-installation, evidence-pytest, evidence-pytest39]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require installed Eclipse smoke and all seven Windows firmware observations
+        env:
+          PACKAGE_RESULT: ${{ needs.package.result }}
+          WINDOWS_RESULT: ${{ needs.windows-firmware.result }}
+          WINDOWS_INSTALL_RESULT: ${{ needs.windows-installation.result }}
+          PYTEST_RESULT: ${{ needs.evidence-pytest.result }}
+          PY39_RESULT: ${{ needs.evidence-pytest39.result }}
+        run: |
+          {
+            echo '## Exact-commit qualification'
+            echo "Commit: $GITHUB_SHA"
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo '| Check | Result |'
+            echo '| --- | --- |'
+            echo "| Package and installed Eclipse | $PACKAGE_RESULT |"
+            echo "| Windows cross-vendor firmware builds | $WINDOWS_RESULT |"
+            echo "| Fresh Windows headless p2 provisioning | $WINDOWS_INSTALL_RESULT |"
+            echo "| Python 3.11/3.13 | $PYTEST_RESULT |"
+            echo "| Python 3.9 | $PY39_RESULT |"
+            echo '| CodeQL | Separate required workflow |'
+            echo '| Physical flash/debug | Not tested by this workflow |'
+            echo '| Release publication | Separate workflow; not established by this gate |'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$PACKAGE_RESULT" != "success" ] || [ "$WINDOWS_RESULT" != "success" ] || [ "$WINDOWS_INSTALL_RESULT" != "success" ] || [ "$PYTEST_RESULT" != "success" ] || [ "$PY39_RESULT" != "success" ]; then
+            echo "Not qualified: Linux=$PACKAGE_RESULT, Windows=$WINDOWS_RESULT, Windows p2=$WINDOWS_INSTALL_RESULT, Python matrix=$PYTEST_RESULT, Python 3.9=$PY39_RESULT" >&2
+            exit 1
+          fi
+          echo "Packaging, Windows p2 provisioning, Windows firmware, and Python matrix passed; no device or production approval is implied."

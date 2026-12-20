@@ -1,0 +1,342 @@
+{
+  "schema": 1,
+  "baseline_commit": "d2c48a94439da9318e62511edc875833e412cbc4",
+  "baseline_tree": "27a9839e7064829f70f7b795a4065120fd4b249c",
+  "baseline_entry_count": 982,
+  "policy": "Inventory and declarations only. No ownership, legal review or redistribution approval inferred. Unlisted and changed entries remain pending.",
+  "records": [
+    {
+      "path": "docs/marketing-icon.svg",
+      "blob": "3afa07d6a2fba88e92a76faef87359d8bb30d041",
+      "origin": "New Workbench artwork authored for 3 December 2026 remediation",
+      "source": "Generated from simple project-specific geometric shapes; no external artwork or logos used in replacement",
+      "declared_license": "Apache-2.0",
+      "status": "maintainer-acceptance-and-rights-review-pending",
+      "scope": "Replacement source/bytes authored in this PR; visual/packaging and maintainer contribution-rights review pending. Historical asset not asserted cleared. Newly authored replacement content is present; maintainer acceptance and confirmation of rights in project contributions remain pending."
+    },
+    {
+      "path": "examples/adc_safe_probe/boards/nrf52840dk_nrf52840.overlay",
+      "blob": "12203f059b1566d2b86130e49e2e6f262c6a8206",
+      "origin": "Workbench internal-supply-only diagnostic configuration, authored 3 December 2026",
+      "source": "Pinned Zephyr ADC binding, nrf-saadc selector definitions, board DTS and adc_nrfx_saadc driver at 684c9e8f32e4373a21098559f748f06915f950c9; historical derivation and copyright retained in THIRD_PARTY_NOTICES.md",
+      "declared_license": "Apache-2.0",
+      "status": "maintainer-acceptance-and-rights-review-pending",
+      "scope": "Replaces three-channel derived overlay with one internal VDD measurement on unused logical channel 3; no external inputs or differential configuration. Verified API/binding and driver support by source inspection; actual firmware build and physical qualification pending. Owner asserted project ownership; no independent ownership determination.",
+      "previous_review_blob": "8c04d05bbcec2bdbf85cf0e7f9640c95b2ac8d72"
+    },
+    {
+      "path": "firmware/trace/zephyr44/README.md",
+      "blob": "24417c8f077b05c11dfebc61a5480ed6f6dac821",
+      "origin": "Workbench experimental Zephyr integration",
+      "source": "firmware/trace/zephyr44/README.md",
+      "declared_license": "per-file review pending",
+      "status": "owner-rights-confirmation-required",
+      "scope": "Review patch derivations, RTT dependencies and notices. Git path history identifies the earliest returned introduction commit c3ca61965c8b3b958e0af0f62c49b2cac5a2adbb; this establishes repository history, not independent ownership. GitHub history shows initial path-introduction commit authored by niwantha33. This is repository provenance, not proof of copyright ownership, employer/client assignment, third-party permissions or absence of copied material. Explicit maintainer confirmation required before clearance. FINAL-01B (2026-12-12): compared the full prior README blob from the legacy repository with the current community blob at 223ce887a768ae0f5c1be41329f12c5d06eb28a1. Two lines changed: describe exact input/output blob checks rather than source anchors, and clarify pinned upstream source identities and historical notices. Current file identity refreshed; no ownership, licence or independent review decision is made.",
+      "previous_review_blob": "4eed910b681d66bd069740fa5cd42e4a6671bb46",
+      "introduction_commit_observed": "c3ca61965c8b3b958e0af0f62c49b2cac5a2adbb",
+      "introduction_evidence": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/c3ca61965c8b3b958e0af0f62c49b2cac5a2adbb",
+      "github_introduction": {
+        "commit": "c3ca61965c8b3b958e0af0f62c49b2cac5a2adbb",
+        "author_login": "niwantha33",
+        "url": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/c3ca61965c8b3b958e0af0f62c49b2cac5a2adbb",
+        "observed": "GitHub commit API"
+      },
+      "superseded_review_blobs": [
+        "be31234f335b8bff9037558f5a675aea0072367c",
+        "4eed910b681d66bd069740fa5cd42e4a6671bb46"
+      ],
+      "identity_observed_at": "223ce887a768ae0f5c1be41329f12c5d06eb28a1"
+    },
+    {
+      "path": "firmware/trace/zephyr44/apply_pinned_backend.py",
+      "blob": "3e470254afb4f6a4edc53525f66f0406fd8208ba",
+      "origin": "Workbench edit recipe operating on exact local pinned Zephyr source",
+      "source": "firmware/trace/zephyr44/THIRD_PARTY_NOTICES.md",
+      "declared_license": "Apache-2.0",
+      "status": "owner-rights-confirmation-required",
+      "scope": "Replaces embedded upstream anchors and replacement fragments with exact upstream and output Git blob identities, line inserts and local producer body indentation. All five outputs independently compared to historical transformation; no intended generated-source change. Historical notices retained. Owner contribution confirmation and exact-head firmware CI remain pending.",
+      "previous_review_blob": "5ad93daacb693d07b17ca1fb5f5ff8ff0df83bb5",
+      "introduction_commit_observed": "89fd92b2a639047aea4a38b98dde568e1e9e338c",
+      "introduction_evidence": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/89fd92b2a639047aea4a38b98dde568e1e9e338c",
+      "github_introduction": {
+        "commit": "89fd92b2a639047aea4a38b98dde568e1e9e338c",
+        "author_login": "niwantha33",
+        "url": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/89fd92b2a639047aea4a38b98dde568e1e9e338c",
+        "observed": "GitHub commit API"
+      }
+    },
+    {
+      "path": "firmware/trace/zephyr44/experimental-mspm0-trace.conf",
+      "blob": "1f2c0025429112c905f5f6badcef89737ab8a4fc",
+      "origin": "Workbench experimental Zephyr integration",
+      "source": "firmware/trace/zephyr44/README.md",
+      "declared_license": "per-file review pending",
+      "status": "owner-rights-confirmation-required",
+      "scope": "Review patch derivations, RTT dependencies and notices. Git path history identifies the earliest returned introduction commit d5900472e6ff0adbd80133f473ea6bcd065115de; this establishes repository history, not independent ownership. GitHub history shows initial path-introduction commit authored by niwantha33. This is repository provenance, not proof of copyright ownership, employer/client assignment, third-party permissions or absence of copied material. Explicit maintainer confirmation required before clearance.",
+      "introduction_commit_observed": "d5900472e6ff0adbd80133f473ea6bcd065115de",
+      "introduction_evidence": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/d5900472e6ff0adbd80133f473ea6bcd065115de",
+      "github_introduction": {
+        "commit": "d5900472e6ff0adbd80133f473ea6bcd065115de",
+        "author_login": "niwantha33",
+        "url": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/d5900472e6ff0adbd80133f473ea6bcd065115de",
+        "observed": "GitHub commit API"
+      }
+    },
+    {
+      "path": "firmware/trace/zephyr44/experimental-trace.conf",
+      "blob": "5050048d67575a191a9cfc2134fbd6c63f1271d1",
+      "origin": "Workbench experimental Zephyr integration",
+      "source": "firmware/trace/zephyr44/README.md",
+      "declared_license": "per-file review pending",
+      "status": "owner-rights-confirmation-required",
+      "scope": "Review patch derivations, RTT dependencies and notices. Git path history identifies the earliest returned introduction commit 18b921112f43f9153788efa2a3d87e9bb3dcbfa6; this establishes repository history, not independent ownership. GitHub history shows initial path-introduction commit authored by niwantha33. This is repository provenance, not proof of copyright ownership, employer/client assignment, third-party permissions or absence of copied material. Explicit maintainer confirmation required before clearance.",
+      "introduction_commit_observed": "18b921112f43f9153788efa2a3d87e9bb3dcbfa6",
+      "introduction_evidence": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/18b921112f43f9153788efa2a3d87e9bb3dcbfa6",
+      "github_introduction": {
+        "commit": "18b921112f43f9153788efa2a3d87e9bb3dcbfa6",
+        "author_login": "niwantha33",
+        "url": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/18b921112f43f9153788efa2a3d87e9bb3dcbfa6",
+        "observed": "GitHub commit API"
+      }
+    },
+    {
+      "path": "firmware/trace/zephyr44/tracing_backend_zew_ram.c",
+      "blob": "9e6710007dd499eb7aeeba814f15e336cb09e927",
+      "origin": "Workbench experimental Zephyr integration",
+      "source": "firmware/trace/zephyr44/README.md",
+      "declared_license": "per-file review pending",
+      "status": "owner-rights-confirmation-required",
+      "scope": "Review patch derivations, RTT dependencies and notices. Git path history identifies the earliest returned introduction commit b113b2cf990bbcbb9aaf6b77989dfbf92db54fd7; this establishes repository history, not independent ownership. GitHub history shows initial path-introduction commit authored by niwantha33. This is repository provenance, not proof of copyright ownership, employer/client assignment, third-party permissions or absence of copied material. Explicit maintainer confirmation required before clearance.",
+      "introduction_commit_observed": "b113b2cf990bbcbb9aaf6b77989dfbf92db54fd7",
+      "introduction_evidence": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/b113b2cf990bbcbb9aaf6b77989dfbf92db54fd7",
+      "github_introduction": {
+        "commit": "b113b2cf990bbcbb9aaf6b77989dfbf92db54fd7",
+        "author_login": "niwantha33",
+        "url": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/b113b2cf990bbcbb9aaf6b77989dfbf92db54fd7",
+        "observed": "GitHub commit API"
+      }
+    },
+    {
+      "path": "firmware/trace/zephyr44/tracing_backend_zew_rtt.c",
+      "blob": "2405a5af8bf3cb52be07edb20bb2536a2ef9be3f",
+      "origin": "Workbench experimental Zephyr integration",
+      "source": "firmware/trace/zephyr44/README.md",
+      "declared_license": "per-file review pending",
+      "status": "owner-rights-confirmation-required",
+      "scope": "Review patch derivations, RTT dependencies and notices. Git path history identifies the earliest returned introduction commit 1904892b2e0fd02c09e259f2f633b17c2dea1274; this establishes repository history, not independent ownership. GitHub history shows initial path-introduction commit authored by niwantha33. This is repository provenance, not proof of copyright ownership, employer/client assignment, third-party permissions or absence of copied material. Explicit maintainer confirmation required before clearance.",
+      "introduction_commit_observed": "1904892b2e0fd02c09e259f2f633b17c2dea1274",
+      "introduction_evidence": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/1904892b2e0fd02c09e259f2f633b17c2dea1274",
+      "github_introduction": {
+        "commit": "1904892b2e0fd02c09e259f2f633b17c2dea1274",
+        "author_login": "niwantha33",
+        "url": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/1904892b2e0fd02c09e259f2f633b17c2dea1274",
+        "observed": "GitHub commit API"
+      }
+    },
+    {
+      "path": "firmware/trace/zephyr44/zew_trace_frame.c",
+      "blob": "b6bc6016fc6ae45c2f4ee794c034e7f264801ef9",
+      "origin": "Workbench experimental Zephyr integration",
+      "source": "firmware/trace/zephyr44/README.md",
+      "declared_license": "per-file review pending",
+      "status": "owner-rights-confirmation-required",
+      "scope": "Review patch derivations, RTT dependencies and notices. Git path history identifies the earliest returned introduction commit 0a4f840448eb1fdab61e2610884ec44bcb564a22; this establishes repository history, not independent ownership. GitHub history shows initial path-introduction commit authored by niwantha33. This is repository provenance, not proof of copyright ownership, employer/client assignment, third-party permissions or absence of copied material. Explicit maintainer confirmation required before clearance.",
+      "introduction_commit_observed": "0a4f840448eb1fdab61e2610884ec44bcb564a22",
+      "introduction_evidence": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/0a4f840448eb1fdab61e2610884ec44bcb564a22",
+      "github_introduction": {
+        "commit": "0a4f840448eb1fdab61e2610884ec44bcb564a22",
+        "author_login": "niwantha33",
+        "url": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/0a4f840448eb1fdab61e2610884ec44bcb564a22",
+        "observed": "GitHub commit API"
+      }
+    },
+    {
+      "path": "firmware/trace/zephyr44/zew_trace_frame.h",
+      "blob": "b7b9236038dd6b35054e691b12c2db7c66842f9c",
+      "origin": "Workbench experimental Zephyr integration",
+      "source": "firmware/trace/zephyr44/README.md",
+      "declared_license": "per-file review pending",
+      "status": "owner-rights-confirmation-required",
+      "scope": "Review patch derivations, RTT dependencies and notices. Git path history identifies the earliest returned introduction commit cf6d3ce71e04c40e124bfa8b09b49ebad5f4b012; this establishes repository history, not independent ownership. GitHub history shows initial path-introduction commit authored by niwantha33. This is repository provenance, not proof of copyright ownership, employer/client assignment, third-party permissions or absence of copied material. Explicit maintainer confirmation required before clearance.",
+      "introduction_commit_observed": "cf6d3ce71e04c40e124bfa8b09b49ebad5f4b012",
+      "introduction_evidence": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/cf6d3ce71e04c40e124bfa8b09b49ebad5f4b012",
+      "github_introduction": {
+        "commit": "cf6d3ce71e04c40e124bfa8b09b49ebad5f4b012",
+        "author_login": "niwantha33",
+        "url": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/cf6d3ce71e04c40e124bfa8b09b49ebad5f4b012",
+        "observed": "GitHub commit API"
+      }
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/gpio_pin_toggle_dt.help",
+      "blob": "2af807e8b2e290cabc50f3ee6f4faffca1220941",
+      "origin": "New Workbench explanation and sample authored 3 December 2026; API signature/reference and search metadata retained",
+      "source": "https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/drivers/gpio.h#L1755-L1758",
+      "declared_license": "Apache-2.0",
+      "status": "maintainer-acceptance-and-rights-review-pending",
+      "scope": "API declaration compared with pinned Zephyr commit 684c9e8f32e4373a21098559f748f06915f950c9, upstream header blob e5e3d7af975526d0e05ece9792652ed06c9dd262. New explanatory text and examples authored here; catalogue tests, actual firmware compilation, owner contribution-rights review pending. Prior text not cleared. Newly authored replacement content is present; maintainer acceptance and confirmation of rights in project contributions remain pending."
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/k_msgq_put.help",
+      "blob": "81f28899b6ca4b12472de10c4f90771a95ea0906",
+      "origin": "New Workbench explanation and sample authored 3 December 2026; API signature/reference and search metadata retained",
+      "source": "https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/kernel.h#L5342",
+      "declared_license": "Apache-2.0",
+      "status": "maintainer-acceptance-and-rights-review-pending",
+      "scope": "API declaration compared with pinned Zephyr commit 684c9e8f32e4373a21098559f748f06915f950c9, upstream header blob 5d10229ab5247dd0aebb895fdca33a1fc266a4be. New explanatory text and examples authored here; catalogue tests, actual firmware compilation, owner contribution-rights review pending. Prior text not cleared. Newly authored replacement content is present; maintainer acceptance and confirmation of rights in project contributions remain pending."
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/k_mutex_lock.help",
+      "blob": "49db1301848ae9e9e07a77d01e24d0a4cef8d864",
+      "origin": "New Workbench explanation and sample authored 3 December 2026; API signature/reference and search metadata retained",
+      "source": "https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/kernel.h#L3527",
+      "declared_license": "Apache-2.0",
+      "status": "maintainer-acceptance-and-rights-review-pending",
+      "scope": "API declaration compared with pinned Zephyr commit 684c9e8f32e4373a21098559f748f06915f950c9, upstream header blob 5d10229ab5247dd0aebb895fdca33a1fc266a4be. New explanatory text and examples authored here; catalogue tests, actual firmware compilation, owner contribution-rights review pending. Prior text not cleared. Newly authored replacement content is present; maintainer acceptance and confirmation of rights in project contributions remain pending."
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/k_sem_take.help",
+      "blob": "e36381abf5ba64e4ff70066dd6133aeba9ab07c3",
+      "origin": "New Workbench explanation and sample authored 3 December 2026; API signature/reference and search metadata retained",
+      "source": "https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/kernel.h#L3745",
+      "declared_license": "Apache-2.0",
+      "status": "maintainer-acceptance-and-rights-review-pending",
+      "scope": "API declaration compared with pinned Zephyr commit 684c9e8f32e4373a21098559f748f06915f950c9, upstream header blob 5d10229ab5247dd0aebb895fdca33a1fc266a4be. New explanatory text and examples authored here; catalogue tests, actual firmware compilation, owner contribution-rights review pending. Prior text not cleared. Newly authored replacement content is present; maintainer acceptance and confirmation of rights in project contributions remain pending."
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/k_thread_create.help",
+      "blob": "05ce60f0594ba9bbc33c64585f97554cc3ed86c5",
+      "origin": "New Workbench explanation and sample authored 3 December 2026; API signature/reference and search metadata retained",
+      "source": "https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/kernel.h#L444-L450",
+      "declared_license": "Apache-2.0",
+      "status": "maintainer-acceptance-and-rights-review-pending",
+      "scope": "API declaration compared with pinned Zephyr commit 684c9e8f32e4373a21098559f748f06915f950c9, upstream header blob 5d10229ab5247dd0aebb895fdca33a1fc266a4be. New explanatory text and examples authored here; catalogue tests, actual firmware compilation, owner contribution-rights review pending. Prior text not cleared. Newly authored replacement content is present; maintainer acceptance and confirmation of rights in project contributions remain pending."
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.core/quick-help/v1/k_timer_start.help",
+      "blob": "796692e4d50199709aa21a6c5f23acf13ff85eb4",
+      "origin": "New Workbench explanation and sample authored 3 December 2026; API signature/reference and search metadata retained",
+      "source": "https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/kernel.h#L1971-L1972",
+      "declared_license": "Apache-2.0",
+      "status": "maintainer-acceptance-and-rights-review-pending",
+      "scope": "API declaration compared with pinned Zephyr commit 684c9e8f32e4373a21098559f748f06915f950c9, upstream header blob 5d10229ab5247dd0aebb895fdca33a1fc266a4be. New explanatory text and examples authored here; catalogue tests, actual firmware compilation, owner contribution-rights review pending. Prior text not cleared. Newly authored replacement content is present; maintainer acceptance and confirmation of rights in project contributions remain pending."
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.ui/hardware-studio/package.html",
+      "blob": "8a73d021e7804c8252606469d2ffcef58599dcf7",
+      "origin": "Workbench HTML/CSS/JS with factual TI pin identifiers and board part identity; original UI authorship still to confirm",
+      "source": "TI SLASEX6C Rev C (October 2025), https://www.ti.com/lit/ds/symlink/mspm0g3507.pdf#page=7 ; TI SLAU873E Rev E (September 2026), https://www.ti.com/lit/ug/slau873e/slau873e.pdf?ts=1795263349700#page=2",
+      "declared_license": "unknown per asset",
+      "status": "owner-rights-confirmation-required",
+      "scope": "3 December 2026: visually inspected SLASEX6C page 7 Fig 6-2 and compared all 64 primary pin identifiers in source PIN_NAMES in numerical order; match. SLAU873E page 2 section 1.4 extracted text confirms MSPM0G3507SPMR; screenshot endpoint failed for this guide. No TI diagram image or document copied in this remediation. This verifies data transcription, not UI code or graphics rights. Git path history identifies the earliest returned introduction commit 7d51a59530dd28f8564b2483110b0b417da23c53; this establishes repository history, not independent ownership. GitHub history shows initial path-introduction commit authored by niwantha33. This is repository provenance, not proof of copyright ownership, employer/client assignment, third-party permissions or absence of copied material. Explicit maintainer confirmation required before clearance.",
+      "introduction_commit_observed": "7d51a59530dd28f8564b2483110b0b417da23c53",
+      "introduction_evidence": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/7d51a59530dd28f8564b2483110b0b417da23c53",
+      "github_introduction": {
+        "commit": "7d51a59530dd28f8564b2483110b0b417da23c53",
+        "author_login": "niwantha33",
+        "url": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/7d51a59530dd28f8564b2483110b0b417da23c53",
+        "observed": "GitHub commit API"
+      }
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.ui/icons/debug.png",
+      "blob": "a27e1778ed9dee84477b8b8517fc13e07cd79abc",
+      "origin": "New Workbench artwork authored for 3 December 2026 remediation",
+      "source": "Generated from simple project-specific geometric shapes; no external artwork or logos used in replacement",
+      "declared_license": "Apache-2.0",
+      "status": "maintainer-acceptance-and-rights-review-pending",
+      "scope": "Replacement source/bytes authored in this PR; visual/packaging and maintainer contribution-rights review pending. Historical asset not asserted cleared. Newly authored replacement content is present; maintainer acceptance and confirmation of rights in project contributions remain pending."
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.ui/icons/flash.png",
+      "blob": "ef9ca433a2b51898bc5dc771888564866fc21fe1",
+      "origin": "New Workbench artwork authored for 3 December 2026 remediation",
+      "source": "Generated from simple project-specific geometric shapes; no external artwork or logos used in replacement",
+      "declared_license": "Apache-2.0",
+      "status": "maintainer-acceptance-and-rights-review-pending",
+      "scope": "Replacement source/bytes authored in this PR; visual/packaging and maintainer contribution-rights review pending. Historical asset not asserted cleared. Newly authored replacement content is present; maintainer acceptance and confirmation of rights in project contributions remain pending."
+    },
+    {
+      "path": "plugins/io.github.niwantha33.zew.ui/tools/rtos_analysis/Zephyr_RTOS_Timeline.xml",
+      "blob": "3b6a09acc4ad42ccfa9c635acff9eed3b570e3f9",
+      "origin": "not independently verified",
+      "source": "Repository path",
+      "declared_license": "unknown",
+      "status": "owner-rights-confirmation-required",
+      "scope": "Original authorship, referenced upstream material, notices and asset provenance must be independently verified. Git path history identifies the earliest returned introduction commit 3d0f46b2bf4b5801635905dc0516d01db1f22bb4; this establishes repository history, not independent ownership. GitHub history shows initial path-introduction commit authored by niwantha33. This is repository provenance, not proof of copyright ownership, employer/client assignment, third-party permissions or absence of copied material. Explicit maintainer confirmation required before clearance.",
+      "introduction_commit_observed": "3d0f46b2bf4b5801635905dc0516d01db1f22bb4",
+      "introduction_evidence": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/3d0f46b2bf4b5801635905dc0516d01db1f22bb4",
+      "github_introduction": {
+        "commit": "3d0f46b2bf4b5801635905dc0516d01db1f22bb4",
+        "author_login": "niwantha33",
+        "url": "https://github.com/niwantha33/zephyr-eclipse-workbench/commit/3d0f46b2bf4b5801635905dc0516d01db1f22bb4",
+        "observed": "GitHub commit API"
+      }
+    },
+    {
+      "path": "tests/fixtures/svd-vendors/nrf52840_trimmed.svd",
+      "blob": "8f1b3f70d4e90839dc483891bac0b22f6912635d",
+      "origin": "Nordic nrfx",
+      "source": "https://github.com/nordicsemi/nrfx/blob/5822caf07442042310103c391dd91cbcaaaa1beb/bsp/stable/mdk/nrf52/nrf52840/nrf52840.svd",
+      "upstream_blob": "739949b39ab286ece4cd6c54919d70238dc1a957",
+      "declared_license": "BSD-3-Clause",
+      "status": "remove-from-current-tree",
+      "scope": "Offline test fixture only; pinned upstream peripheral blocks and embedded licenceText matched 1 Dec 2026 after line-ending normalization. Original copyright retained. Independent owner review pending; no runtime device-map approval. On 3 December owner directed removal of even licensed copied vendor source; now historical only. Retain provenance and applicable notices."
+    },
+    {
+      "path": "tests/fixtures/svd-vendors/rp2040_trimmed.svd",
+      "blob": "e600bf94d08f2c79800e1545e01bb67f3254b2ed",
+      "origin": "Raspberry Pi pico-sdk",
+      "source": "https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2040/hardware_regs/RP2040.svd",
+      "upstream_blob": "4c4e249ca06f6c5750c7bf5d3dd40eeb7ecab24e",
+      "declared_license": "BSD-3-Clause",
+      "status": "remove-from-current-tree",
+      "scope": "Offline test fixture only; pinned upstream peripheral blocks and embedded licenceText matched 1 Dec 2026 after line-ending normalization. Original copyright retained. Independent owner review pending; no runtime device-map approval. Complete upstream BSD licence retained in adjacent LICENSE-RP2040.txt. On 3 December owner directed removal of even licensed copied vendor source; now historical only. Retain provenance and applicable notices."
+    },
+    {
+      "path": "tests/fixtures/vendor-svd/atsamd21g18a.svd",
+      "blob": "9000f84f9163be3a639dcce44a1ae08b3a1a3da5",
+      "origin": "Vendor excerpt via unpinned mirror or duplicate",
+      "source": "Historical baseline tree",
+      "declared_license": "see historical file notices",
+      "status": "remove-from-current-tree",
+      "scope": "Unverified original revision or redundant duplicate; no future distribution approval."
+    },
+    {
+      "path": "tests/fixtures/vendor-svd/nrf52840.svd",
+      "blob": "67a6f3ea1ec091a6311e6be15bd6d6e0477e27cc",
+      "origin": "Vendor excerpt via unpinned mirror or duplicate",
+      "source": "Historical baseline tree",
+      "declared_license": "see historical file notices",
+      "status": "remove-from-current-tree",
+      "scope": "Unverified original revision or redundant duplicate; no future distribution approval."
+    },
+    {
+      "path": "tests/fixtures/vendor-svd/rp2040.svd",
+      "blob": "07413bcc4d27b6b4c08c7ff40e100b2032a71423",
+      "origin": "Vendor excerpt via unpinned mirror or duplicate",
+      "source": "Historical baseline tree",
+      "declared_license": "see historical file notices",
+      "status": "remove-from-current-tree",
+      "scope": "Unverified original revision or redundant duplicate; no future distribution approval."
+    },
+    {
+      "path": "tests/fixtures/vendor-svd/stm32f103.svd",
+      "blob": "2b149e2ab0fce8bb89c0768fbd3349b8cc280e1f",
+      "origin": "Vendor excerpt via unpinned mirror or duplicate",
+      "source": "Historical baseline tree",
+      "declared_license": "see historical file notices",
+      "status": "remove-from-current-tree",
+      "scope": "Unverified original revision or redundant duplicate; no future distribution approval."
+    },
+    {
+      "path": "tests/fixtures/svd-vendors/LICENSE-RP2040.txt",
+      "blob": "e8a64f191e984b33a796e59bafc5db67b8dc7afa",
+      "origin": "Raspberry Pi pico-sdk",
+      "source": "https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/LICENSE.TXT",
+      "declared_license": "BSD-3-Clause",
+      "status": "documented-notice",
+      "scope": "Upstream licence text retained alongside the existing RP2040 source fixture; does not relicense Workbench. Retained for historical attribution; no associated vendor SVD in current tree."
+    }
+  ]
+}

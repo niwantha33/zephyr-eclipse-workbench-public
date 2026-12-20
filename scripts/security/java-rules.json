@@ -1,0 +1,78 @@
+{
+  "rules": [
+    {
+      "id": "zew-java-weak-digest",
+      "languages": [
+        "java"
+      ],
+      "message": "Avoid MD5/SHA-1 for security-sensitive digests.",
+      "severity": "ERROR",
+      "pattern-either": [
+        {
+          "pattern": "java.security.MessageDigest.getInstance(\"MD5\")"
+        },
+        {
+          "pattern": "java.security.MessageDigest.getInstance(\"SHA-1\")"
+        }
+      ]
+    },
+    {
+      "id": "zew-java-weak-cipher",
+      "languages": [
+        "java"
+      ],
+      "message": "Avoid DES/ECB encryption.",
+      "severity": "ERROR",
+      "pattern-either": [
+        {
+          "pattern": "javax.crypto.Cipher.getInstance(\"DES\")"
+        },
+        {
+          "pattern": "javax.crypto.Cipher.getInstance(\"AES/ECB/PKCS5Padding\")"
+        }
+      ]
+    },
+    {
+      "id": "zew-java-runtime-exec",
+      "languages": [
+        "java"
+      ],
+      "message": "Review direct shell command execution; prefer validated argument lists.",
+      "severity": "ERROR",
+      "pattern-either": [
+        {
+          "pattern": "Runtime.getRuntime().exec(...)"
+        }
+      ]
+    },
+    {
+      "id": "zew-java-untrusted-deserialization",
+      "languages": [
+        "java"
+      ],
+      "message": "Review native Java object deserialization.",
+      "severity": "ERROR",
+      "pattern-either": [
+        {
+          "pattern": "(java.io.ObjectInputStream $IN).readObject()"
+        }
+      ]
+    },
+    {
+      "id": "zew-java-insecure-tls",
+      "languages": [
+        "java"
+      ],
+      "message": "Do not request obsolete SSL/TLS protocol versions.",
+      "severity": "ERROR",
+      "pattern-either": [
+        {
+          "pattern": "javax.net.ssl.SSLContext.getInstance(\"SSL\")"
+        },
+        {
+          "pattern": "javax.net.ssl.SSLContext.getInstance(\"TLSv1\")"
+        }
+      ]
+    }
+  ]
+}

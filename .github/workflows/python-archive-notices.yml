@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Pinned Python archive notice evidence
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/python-archive-notices.yml'
+      - 'scripts/python_archive_notice_inventory.py'
+      - 'plugins/io.github.niwantha33.zew.ui/tools/*lock.json'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test archive observation
+        run: python3 -m unittest discover -s tests/tools -p test_python_archive_notice_inventory.py
+      - name: Read exact upstream notice bytes without installation
+        run: python3 scripts/python_archive_notice_inventory.py --output "$RUNNER_TEMP/python-archive-notices.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pinned-python-archive-notices
+          path: ${{ runner.temp }}/python-archive-notices.json
+          if-no-files-found: error
+          retention-days: 30

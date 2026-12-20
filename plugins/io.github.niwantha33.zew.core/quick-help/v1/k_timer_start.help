@@ -1,0 +1,31 @@
+id: k_timer_start
+title: Start a periodic timer
+category: Timers
+version: 4.4.0
+aliases: start timer|periodic timer|run every second|schedule timer|timer tick|tick every second|repeating timer
+signature: void k_timer_start(struct k_timer *timer, k_timeout_t duration, k_timeout_t period);
+source: https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.0/include/zephyr/kernel.h#L1971-L1972
+related: K_TIMER_DEFINE|k_timer_init|k_timer_stop|k_timer_status_sync
+## Explanation
+Start or restart a timer with an initial delay and a repeat period. A zero period (K_NO_WAIT) makes a one-shot timer. Consume the expiration count from thread context.
+## Parameters
+timer: initialized k_timer. duration: first expiration delay. period: repeat interval or K_NO_WAIT. The API returns void.
+## Example
+#include <zephyr/kernel.h>
+
+K_TIMER_DEFINE(poll_clock, NULL, NULL);
+
+int main(void)
+{
+    k_timer_start(&poll_clock, K_MSEC(250), K_MSEC(750));
+    for (unsigned int i = 0; i < 5U; ++i) {
+        uint32_t count = k_timer_status_sync(&poll_clock);
+        printk("poll expirations=%u\n", (unsigned int)count);
+    }
+    k_timer_stop(&poll_clock);
+    return 0;
+}
+## Requirements
+Kernel system clock/timers, thread context for status_sync, and console/CONFIG_PRINTK for output. No SoC timer peripheral selection is implied.
+## Mistakes
+A timer expiry callback runs in interrupt context and must not block. If the consuming thread is late, its expiration count can exceed one.

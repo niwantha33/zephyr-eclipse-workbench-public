@@ -1,0 +1,486 @@
+# SPDX-License-Identifier: Apache-2.0
+# Standard GitHub-hosted Linux runners are free on PUBLIC repositories.
+# Build/test run with read-only contents; only the publishing job can write updates.
+# Publication requires a public repository and explicit owner opt-in after REL-06 clearance.
+# Do not use on a private repository with exhausted Actions minutes.
+name: Build and publish Zephyr Workbench p2 update
+on:
+  # Every main-tip transition needs its own publisher attempt. A merge
+  # commit can have an empty diff even while cancelling a previous release
+  # whose exact-SHA guard rejected a superseded main commit. A paths filter
+  # would leave the newer tip unpublished with no replacement workflow.
+  # Preserve the exact-commit/Windows/package qualification gates below.
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: public-zephyr-updates-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build_and_verify:
+    name: Build and verify on read-only runner
+    outputs:
+      version: ${{ steps.reserve.outputs.version }}
+      site_sha256: ${{ steps.seal.outputs.sha256 }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out exact merged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate local Java 21, Python, Maven and Git
+        run: |
+          set -euo pipefail
+          command -v java
+          command -v javac
+          command -v python3
+          command -v mvn
+          command -v git
+          test -d "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+          "$JAVA_HOME/bin/java" -version
+          "$JAVA_HOME/bin/java" -version 2>&1 | grep -Eq 'version "21(\.|")'
+          python3 -c 'import sys; assert sys.version_info >= (3, 10), sys.version'
+          mvn -version
+          mvn -version | python3 -c 'import re,sys; s=sys.stdin.read(); m=re.search(r"Apache Maven (\d+)\.(\d+)\.", s); assert m and tuple(map(int,m.groups())) >= (3,9), s'
+      - name: Cache Maven repository for the exact dependency inputs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: zew-maven-v1-${{ runner.os }}-${{ runner.arch }}-jdk21-${{ hashFiles('**/pom.xml', 'releng/**/*.target', '.mvn/**') }}
+      - name: Install pinned test metadata dependencies
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.3 west==1.5.0 kconfiglib==14.1.0
+      - name: Run all core and Python dependency regression tests
+        run: python3 scripts/test_core.py
+      # Tycho's plain qualifier can be identical on different main commits
+      # (previously 198002010000). Choose a monotonically increasing qualifier
+      # from the immutable update channel, then force it for the whole reactor.
+      # The publish job is serialized by the workflow concurrency group.
+      - name: Derive strictly newer p2 qualifier
+        id: reserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Read-only job token, scoped to this fetch; never persist credentials.
+          export GIT_TERMINAL_PROMPT=0
+          ASKPASS="$(mktemp "$RUNNER_TEMP/zew-read-askpass.XXXXXX")"
+          trap 'rm -f "$ASKPASS"' EXIT
+          cat > "$ASKPASS" <<'EOF'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf 'x-access-token' ;;
+            *Password*) printf '%s' "$GH_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          EOF
+          chmod 700 "$ASKPASS"
+          # Only a successful authenticated query reporting no matching ref
+          # permits a first-channel build. Network/auth failures are fatal.
+          status=0
+          GIT_ASKPASS="$ASKPASS" git -c credential.helper= ls-remote --exit-code --heads origin refs/heads/updates > "$RUNNER_TEMP/updates-ref" || status=$?
+          case "$status" in
+            0)
+              GIT_ASKPASS="$ASKPASS" git -c credential.helper= fetch --no-tags origin refs/heads/updates:refs/remotes/origin/updates
+              git show refs/remotes/origin/updates:channel.properties > "$RUNNER_TEMP/current-channel.properties"
+              ;;
+            2)
+              test ! -s "$RUNNER_TEMP/updates-ref"
+              ;;
+            *) exit "$status" ;;
+          esac
+          unset GH_TOKEN
+          rm -f "$ASKPASS"
+          python3 - <<'PY'
+          import datetime
+          import os
+          import re
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          root = ET.parse("pom.xml").getroot()
+          maven_version = root.find("{http://maven.apache.org/POM/4.0.0}version").text
+          if not re.fullmatch(r"\d+\.\d+\.\d+-SNAPSHOT", maven_version or ""):
+              raise SystemExit("Source project must declare a numeric SNAPSHOT version")
+          base = maven_version.removesuffix("-SNAPSHOT")
+          source = tuple(map(int, base.split(".")))
+          channel_path = Path(os.environ["RUNNER_TEMP"], "current-channel.properties")
+          stamp = int(datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S"))
+          previous = None
+          if channel_path.is_file():
+              channel = channel_path.read_text(encoding="utf-8")
+              match = re.search(r"(?m)^version=(\d+\.\d+\.\d+\.\d{8,14})$", channel)
+              if not match:
+                  raise SystemExit("Update channel is missing a valid numeric version")
+              previous = match.group(1)
+              published = tuple(map(int, previous.split(".")))
+              if source < published[:3]:
+                  raise SystemExit(f"Source {base} is older than published {previous}; refusing downgrade")
+              qualifier = max(stamp, published[3] + 1) if source == published[:3] else stamp
+          else:
+              # This is a build reservation, not a published version or release.
+              qualifier = stamp
+          if not re.fullmatch(r"\d{8,14}", str(qualifier)):
+              raise SystemExit("Monotonic build qualifier exceeds supported width")
+          target = f"{base}.{qualifier}"
+          if previous is not None and tuple(map(int, target.split("."))) <= published:
+              raise SystemExit("Computed version would not advance the update channel")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"ZEW_RELEASE_QUALIFIER={qualifier}\n")
+              env.write(f"ZEW_RELEASE_VERSION={target}\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"version={target}\n")
+          print(f"Publishing candidate {target} (current channel: {previous or 'not initialized'})")
+          PY
+      - name: Build clean Tycho p2 update site
+        # Maven Central briefly returned a missing Tycho extension for a real
+        # published release (workload run #189, 2026-11-06). Do not upgrade
+        # Tycho, switch mirrors or mask compiler/test/p2 verification errors.
+        # A bounded retry with -U rechecks only the exact missing plugin.
+        run: python3 scripts/retry_maven_tycho.py --qualifier "${ZEW_RELEASE_QUALIFIER}"
+      - name: Verify packaged p2 site before publication
+        run: python3 scripts/verify_site.py
+      - name: Exercise native Eclipse import, export and CDT configuration selection
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gdb gdbserver
+          mkdir -p "$RUNNER_TEMP/zew-eclipse"
+          curl --fail --location --retry 3 \
+            https://download.eclipse.org/eclipse/downloads/drops4/R-4.41-202608281142/eclipse-platform-4.41-linux-gtk-x86_64.tar.gz \
+            -o "$RUNNER_TEMP/eclipse-platform.tar.gz"
+          (cd "$RUNNER_TEMP" && sha512sum --check "$GITHUB_WORKSPACE/scripts/eclipse-platform-4.41-linux.sha512")
+          tar -xzf "$RUNNER_TEMP/eclipse-platform.tar.gz" -C "$RUNNER_TEMP/zew-eclipse"
+          ECLIPSE="$RUNNER_TEMP/zew-eclipse/eclipse"
+          LAUNCHERS=("$ECLIPSE"/plugins/org.eclipse.equinox.launcher_*.jar)
+          java -jar "${LAUNCHERS[0]}" -nosplash -application org.eclipse.equinox.p2.director \
+            -destination "$ECLIPSE" -profile SDKProfile -roaming \
+            -repository https://download.eclipse.org/eclipse/updates/4.41/R-4.41-202608281142/,https://download.eclipse.org/tools/cdt/releases/12.6/cdt-12.6.0/,https://download.eclipse.org/releases/2026-09/202609091000/ \
+            -installIU org.eclipse.cdt.core,org.eclipse.cdt.ui,org.eclipse.cdt.debug.core,org.eclipse.cdt.dsf.gdb,org.eclipse.cdt.dsf.gdb.ui,org.eclipse.cdt.cmake.ui,org.eclipse.cdt.build.gcc.core
+          xvfb-run -a python3 scripts/editor_smoke.py --native-workbench \
+            --eclipse "$ECLIPSE" --java-home "$JAVA_HOME" --site releng/repository/target/repository
+      - name: Seal verified p2 site
+        id: seal
+        shell: bash
+        run: |
+          set -euo pipefail
+          site_digest="$(python3 scripts/site_tree_digest.py releng/repository/target/repository)"
+          echo "sha256=$site_digest" >> "$GITHUB_OUTPUT"
+      - name: Transfer verified site to isolated publisher
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zew-qualified-p2-site
+          path: releng/repository/target/repository/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 2
+
+
+  # A successful Linux package is not sufficient for automatic publication.
+  # Run the same seven-scenario managed Windows qualification on the exact
+  # merged SHA. A missing/failed Windows observation leaves 'updates' intact.
+  windows_firmware_qualification:
+    name: Qualify native Windows firmware before publication
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: windows-2025
+    timeout-minutes: 100
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Check out exact merged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Select runner JDK 21
+        shell: pwsh
+        run: |
+          "JAVA_HOME=$env:JAVA_HOME_21_X64" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "$env:JAVA_HOME_21_X64\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Install pinned test metadata dependencies
+        run: python -m pip install --disable-pip-version-check PyYAML==6.0.3 west==1.5.0 kconfiglib==14.1.0 jsonschema==4.25.1
+      - name: Run Windows unit and fault-injection tests
+        run: python scripts/test_core.py
+      - name: Prepare pinned managed environment
+        env:
+          ZEW_CI_SDK_ASSET_API: '1'
+        run: python scripts/windows_firmware_matrix.py --root C:/zew-ci --setup-only
+      - name: Build seven real firmware scenarios
+        env:
+          ZEW_CI_SDK_ASSET_API: '1'
+        run: python scripts/windows_firmware_matrix.py --root C:/zew-ci --run-only
+      - name: Qualify exact Windows firmware evidence
+        run: python scripts/qualify_firmware_matrix.py --input windows-firmware-results.json --output windows-firmware-qualification.json
+      - name: Compile Visual System Designer generated firmware (no target access)
+        run: python scripts/vsd_generated_firmware_build.py --root C:/zew-ci --output vsd-generated-build.json
+      - name: Retain Windows firmware observations
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publisher-windows-firmware-evidence
+          path: |
+            windows-firmware-results.json
+            windows-firmware-qualification.json
+            vsd-generated-build.json
+            windows-firmware-licence-evidence.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  publish:
+    name: Publish exact qualified release (write token only at push)
+    needs: [build_and_verify, windows_firmware_qualification]
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build_and_verify.result == 'success' && needs.windows_firmware_qualification.result == 'success' && github.repository == 'niwantha33/zephyr-eclipse-workbench-community' && toJSON(github.event.repository.private) == 'false' && vars.ZEW_PUBLICATION_APPROVED == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout exact approved commit without credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Restore qualified p2 site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zew-qualified-p2-site
+          path: releng/repository/target/repository/
+      - name: Verify site after isolated transfer
+        env:
+          EXPECTED_SITE_SHA256: ${{ needs.build_and_verify.outputs.site_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$EXPECTED_SITE_SHA256"
+          test "$(python3 scripts/site_tree_digest.py releng/repository/target/repository)" = "$EXPECTED_SITE_SHA256"
+          python3 scripts/verify_site.py --site releng/repository/target/repository
+      - name: Stage versioned release and recheck source and channel
+        env:
+          EXPECTED_RELEASE_VERSION: ${{ needs.build_and_verify.outputs.version }}
+          FIRST_CHANNEL_APPROVED: ${{ vars.ZEW_FIRST_CHANNEL_APPROVED }}
+          EXPECTED_SITE_SHA256: ${{ needs.build_and_verify.outputs.site_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SITE="$GITHUB_WORKSPACE/releng/repository/target/repository"
+          VERSION="$(python3 - <<'PY'
+          import re, zipfile
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          jars = list(Path('releng/repository/target/repository/features').glob('*.jar'))
+          if len(jars) != 1:
+              raise SystemExit('Expected one installable feature')
+          with zipfile.ZipFile(jars[0]) as archive:
+              feature = ET.fromstring(archive.read('feature.xml'))
+          version = feature.attrib['version']
+          pom = ET.parse('pom.xml').getroot()
+          base = pom.find('{http://maven.apache.org/POM/4.0.0}version').text
+          if not base or not re.fullmatch(r'\d+\.\d+\.\d+-SNAPSHOT', base):
+              raise SystemExit('Project has no valid version')
+          base = base.removesuffix('-SNAPSHOT')
+          if feature.attrib.get('id') != 'io.github.niwantha33.zew.feature' or not re.fullmatch(re.escape(base)+r'\.[0-9]{8,14}', version):
+              raise SystemExit('Expected a matching timestamp-qualified development preview')
+          print(version)
+          PY
+          )"
+          if [ "$VERSION" != "$EXPECTED_RELEASE_VERSION" ]; then
+            echo "Built feature version $VERSION does not match reserved $ZEW_RELEASE_VERSION" >&2
+            exit 1
+          fi
+          # A PR merge is only valid if this job is still publishing the tip of
+          # main. Never publish an older completed build over a newer commit.
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          test "$(git rev-parse refs/remotes/origin/main)" = "$GITHUB_SHA" || {
+            echo "Main advanced since this build; a newer workflow will publish it."
+            exit 1
+          }
+          # The publication job runs only in the public community repository.
+          # A missing ref is distinct from a failed network/authentication query.
+          RELEASE_ROOT="$RUNNER_TEMP/zephyr-p2-updates"
+          test ! -e "$RELEASE_ROOT"
+          status=0
+          GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code --heads origin refs/heads/updates > "$RUNNER_TEMP/publish-updates-ref" || status=$?
+          case "$status" in
+            0)
+              git fetch --no-tags origin refs/heads/updates:refs/remotes/origin/updates
+              git worktree prune
+              git worktree add --detach "$RELEASE_ROOT" refs/remotes/origin/updates
+              FIRST_CHANNEL=false
+              ;;
+            2)
+              test ! -s "$RUNNER_TEMP/publish-updates-ref"
+              test "$FIRST_CHANNEL_APPROVED" = true || {
+                echo 'First channel requires explicit ZEW_FIRST_CHANNEL_APPROVED=true.'
+                exit 1
+              }
+              # Empty repository; the first commit contains only qualified p2
+              # files and has no parent. Do not fetch any legacy history.
+              git init --template= --initial-branch=updates "$RELEASE_ROOT"
+              FIRST_CHANNEL=true
+              ;;
+            *) exit "$status" ;;
+          esac
+          export RELEASE_ROOT VERSION FIRST_CHANNEL
+
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          root = Path(os.environ['RELEASE_ROOT'])
+          version = os.environ['VERSION']
+          if os.environ['FIRST_CHANNEL'] == 'true':
+              if set(p.name for p in root.iterdir()) != {'.git'}:
+                  raise SystemExit('First channel staging repository is not empty')
+          else:
+              current = next((line.partition('=')[2] for line in (root/'channel.properties').read_text().splitlines()
+                              if line.startswith('version=')), '')
+              if not re.fullmatch(r'\d+\.\d+\.\d+\.\d+', current):
+                  raise SystemExit('Current channel is invalid')
+              if tuple(map(int, version.split('.'))) <= tuple(map(int, current.split('.'))):
+                  raise SystemExit('Refusing downgrade or same-version replacement')
+          if (root/'releases'/version).exists():
+              raise SystemExit('Immutable release directory already exists')
+          PY
+
+          mkdir -p "$RELEASE_ROOT/releases"
+          mkdir "$RELEASE_ROOT/releases/$VERSION"
+          cp -a "$SITE/." "$RELEASE_ROOT/releases/$VERSION/"
+          git -C "$RELEASE_ROOT" add -- "releases/$VERSION"
+          git -C "$RELEASE_ROOT" -c user.name=zephyr-p2-ci \
+            -c user.email=zephyr-p2-ci@users.noreply.github.com \
+            commit -m "updates: stage immutable p2 release $VERSION"
+          IMMUTABLE_SHA="$(git -C "$RELEASE_ROOT" rev-parse HEAD)"
+          if [ "$FIRST_CHANNEL" = true ]; then
+            test "$(git -C "$RELEASE_ROOT" rev-list --parents -n 1 HEAD)" = "$IMMUTABLE_SHA"
+          fi
+          python3 scripts/prepare_update.py \
+            --site "$SITE" --revision "$IMMUTABLE_SHA" \
+            --output "$RUNNER_TEMP/prepared-release" \
+            --notes "Development preview: native Zephyr Configuration Studio (Kconfig, Devicetree, prj.conf right-click, Enable/Disable), source-only recovery, exact board build and debug. Installed Eclipse smoke-tested; Windows hardware validation pending."
+          cp "$RUNNER_TEMP/prepared-release/channel.properties" "$RELEASE_ROOT/channel.properties"
+
+          python3 - <<'PY'
+          import os, hashlib
+          from pathlib import Path
+          root = Path(os.environ['RELEASE_ROOT'])
+          rows = dict(line.split('=',1) for line in (root/'channel.properties').read_text().splitlines() if '=' in line)
+          if rows['version'] != os.environ['VERSION'] or rows['directory'] != 'releases/'+rows['version']:
+              raise SystemExit('Incorrect channel version or release directory')
+          if not 3 <= int(rows['files']) <= 100:
+              raise SystemExit('Invalid number of release files')
+          for i in range(int(rows['files'])):
+              name = rows[f'file.{i}.path']
+              data = (root/rows['directory']/name).read_bytes()
+              if len(data) != int(rows[f'file.{i}.size']) or hashlib.sha256(data).hexdigest() != rows[f'file.{i}.sha256']:
+                  raise SystemExit('Checksum mismatch: '+name)
+          print('Verified all versioned files before publishing.')
+          PY
+
+          export IMMUTABLE_SHA
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          record = dict(source_commit=os.environ['GITHUB_SHA'],
+                        site_sha256=os.environ['EXPECTED_SITE_SHA256'],
+                        revision=os.environ['IMMUTABLE_SHA'], version=os.environ['VERSION'])
+          (Path(os.environ['RELEASE_ROOT'])/'community-source.json').write_text(
+              json.dumps(record, indent=2) + '\n', encoding='utf-8')
+          PY
+          git -C "$RELEASE_ROOT" add -- channel.properties community-source.json
+          git -C "$RELEASE_ROOT" -c user.name=zephyr-p2-ci \
+            -c user.email=zephyr-p2-ci@users.noreply.github.com \
+            commit -m "updates: activate $VERSION"
+          echo "Qualified release candidate $VERSION is ready for privileged publication."
+
+      - name: Prepare and verify downloadable community installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare_community_installer.py stage --repo "$RUNNER_TEMP/zephyr-p2-updates" --source "$GITHUB_SHA" --output "$RUNNER_TEMP/community-install"
+          archives=("$RUNNER_TEMP/community-install/downloads/"*_p2.zip)
+          test "${#archives[@]}" = 1
+          python3 scripts/verify_site.py --archive "${archives[0]}"
+          (cd "$RUNNER_TEMP/community-install/downloads" && sha256sum --check SHA256SUMS.txt)
+
+      - name: Publish only the verified candidate with temporary authentication
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_RELEASE_VERSION: ${{ needs.build_and_verify.outputs.version }}
+          EXPECTED_SITE_SHA256: ${{ needs.build_and_verify.outputs.site_sha256 }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          ASKPASS="$RUNNER_TEMP/zew-git-askpass"
+          cat > "$ASKPASS" <<'EOF'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf 'x-access-token' ;;
+            *Password*) printf '%s' "$GH_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          EOF
+          chmod 700 "$ASKPASS"
+          trap 'rm -f "$ASKPASS"' EXIT
+          # Recheck main immediately before the non-force push. A concurrent
+          # first publisher with a different root cannot overwrite the ref.
+          test "$GITHUB_REPOSITORY" = niwantha33/zephyr-eclipse-workbench-community
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          test "$(git rev-parse refs/remotes/origin/main)" = "$GITHUB_SHA"
+          GIT_ASKPASS="$ASKPASS" git -c credential.helper= -C "$RUNNER_TEMP/zephyr-p2-updates" push "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/updates
+          {
+            echo '## Published development update'
+            echo "Source commit: $GITHUB_SHA"
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "Version: $EXPECTED_RELEASE_VERSION"
+            echo "Site tree SHA-256: $EXPECTED_SITE_SHA256"
+            echo 'Linux package and installed UI: passed'
+            echo 'Windows seven-scenario firmware qualification: passed'
+            echo 'Physical hardware flash/debug: not tested by this workflow'
+            echo 'Previous immutable releases retained.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish new community installer release without replacing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_RELEASE_VERSION: ${{ needs.build_and_verify.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = niwantha33/zephyr-eclipse-workbench-community
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          test "$(git rev-parse refs/remotes/origin/main)" = "$GITHUB_SHA"
+          assets="$RUNNER_TEMP/community-install/downloads"
+          (cd "$assets" && sha256sum --check SHA256SUMS.txt)
+          # Create an exact-source tag. The create-ref API refuses an existing
+          # ref; do not let gh release create reuse an unrelated existing tag.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f "ref=refs/tags/community-v$EXPECTED_RELEASE_VERSION" \
+            -f "sha=$GITHUB_SHA" > /dev/null
+          gh release create "community-v$EXPECTED_RELEASE_VERSION" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Community preview $EXPECTED_RELEASE_VERSION" \
+            --notes-file "$assets/START_HERE.md" \
+            "$assets/"*_p2.zip "$assets/START_HERE.md" "$assets/SHA256SUMS.txt" "$assets/release-provenance.json"
+
+      - name: Remove staging worktree
+        if: always()
+        shell: bash
+        run: |
+          ROOT="$RUNNER_TEMP/zephyr-p2-updates"
+          if [ -f "$ROOT/.git" ]; then
+            git worktree remove --force "$ROOT"
+          elif [ -d "$ROOT/.git" ]; then
+            # Isolated first-channel staging directory, created by this job.
+            rm -rf -- "$ROOT"
+          fi

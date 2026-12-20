@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Historical release inventory
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    # The historical release asset and commit exist only in the private archive.
+    if: ${{ github.repository == 'niwantha33/zephyr-eclipse-workbench' && toJSON(github.event.repository.private) == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch exact retained update snapshot and preview asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          askpass="$(mktemp)"
+          trap 'rm -f "$askpass"' EXIT
+          printf '%s\n' '#!/bin/sh' 'case "$1" in *Username*) printf "%s\n" x-access-token;; *) printf "%s\n" "$GH_TOKEN";; esac' > "$askpass"
+          chmod 700 "$askpass"
+          GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="$askpass" git -c credential.helper= fetch --no-tags --depth=1 origin 03aceb021c162f7a7fc9ebe9b39dc80d3ca34b95
+          test "$(git rev-parse FETCH_HEAD)" = 03aceb021c162f7a7fc9ebe9b39dc80d3ca34b95
+          gh api --header 'Accept: application/octet-stream' repos/${{ github.repository }}/releases/assets/686589192 > "$RUNNER_TEMP/preview.zip"
+          echo 'c3f136023ace85432e54a95691ffadad92abcafaab7fe26e9d827a40788a1e65  '"$RUNNER_TEMP/preview.zip" | sha256sum --check
+      - name: Inspect historical packages without publishing
+        run: python3 scripts/historical_release_inventory.py --release-archive "$RUNNER_TEMP/preview.zip" --output "$RUNNER_TEMP/historical-release-inventory.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: historical-release-inventory
+          path: ${{ runner.temp }}/historical-release-inventory.json
+          if-no-files-found: error
+          retention-days: 30
