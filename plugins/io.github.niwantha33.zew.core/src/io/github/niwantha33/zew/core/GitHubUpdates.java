@@ -8,9 +8,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.function.BooleanSupplier;
 
-/** Fixed-origin private GitHub contents transport. No token appears in a URL or file. */
+/** Fixed-origin GitHub contents transport. No token appears in a URL or file. */
 public final class GitHubUpdates {
-    private static final String API = "https://api.github.com/repos/niwantha33/zephyr-eclipse-workbench-community/contents/";
+    private static final String API = "https://api.github.com/repos/niwantha33/zephyr-eclipse-workbench-public/contents/";
     private final BoundedHttp http = new BoundedHttp();
     private final String token;
     public GitHubUpdates(String token) { this.token = token; }

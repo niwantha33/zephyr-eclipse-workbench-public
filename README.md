@@ -17,24 +17,26 @@ views to a native Eclipse debugging workspace.
 > in the latest published installer or qualified on physical hardware**.
 > Release gate **G0 is open**. Check [release status](RELEASE_STATUS.md),
 > the [trace capability truth table](docs/TRACE_ANALYSIS_CAPABILITIES.md),
-> and the [release assets](https://github.com/niwantha33/zephyr-eclipse-workbench-community/releases)
+> and the [release assets](https://github.com/niwantha33/zephyr-eclipse-workbench-public/releases)
 > before relying on a particular workflow.
 
-[![PR build](https://github.com/niwantha33/zephyr-eclipse-workbench-community/actions/workflows/build.yml/badge.svg?event=pull_request)](https://github.com/niwantha33/zephyr-eclipse-workbench-community/actions/workflows/build.yml)
-[![GitHub release](https://img.shields.io/github/v/release/niwantha33/zephyr-eclipse-workbench-community?include_prereleases&label=latest%20release)](https://github.com/niwantha33/zephyr-eclipse-workbench-community/releases)
+[![PR build](https://github.com/niwantha33/zephyr-eclipse-workbench-public/actions/workflows/build.yml/badge.svg?event=pull_request)](https://github.com/niwantha33/zephyr-eclipse-workbench-public/actions/workflows/build.yml)
+[![GitHub release](https://img.shields.io/github/v/release/niwantha33/zephyr-eclipse-workbench-public?include_prereleases&label=latest%20release)](https://github.com/niwantha33/zephyr-eclipse-workbench-public/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/niwantha33/zephyr-eclipse-workbench-community)](https://github.com/niwantha33/zephyr-eclipse-workbench-community/stargazers)
-[![GitHub issues](https://img.shields.io/github/issues/niwantha33/zephyr-eclipse-workbench-community)](https://github.com/niwantha33/zephyr-eclipse-workbench-community/issues)
+[![GitHub stars](https://img.shields.io/github/stars/niwantha33/zephyr-eclipse-workbench-public)](https://github.com/niwantha33/zephyr-eclipse-workbench-public/stargazers)
+[![GitHub issues](https://img.shields.io/github/issues/niwantha33/zephyr-eclipse-workbench-public)](https://github.com/niwantha33/zephyr-eclipse-workbench-public/issues)
 
-**🌐 [Explore the website & feature catalogue](https://niwantha33.github.io/zephyr-eclipse-workbench-community/)** · **[Download releases](https://github.com/niwantha33/zephyr-eclipse-workbench-community/releases) · [Install on Windows](docs/FRESH_INSTALL.md) · [Beginner guide](docs/BEGINNER_SETUP.md) · [Report an issue](https://github.com/niwantha33/zephyr-eclipse-workbench-community/issues)**
+**🌐 [Explore the website & feature catalogue](https://niwantha33.github.io/zephyr-eclipse-workbench-public/)** · **[Download releases](https://github.com/niwantha33/zephyr-eclipse-workbench-public/releases) · [Install on Windows](docs/FRESH_INSTALL.md) · [Beginner guide](docs/BEGINNER_SETUP.md) · [Report an issue](https://github.com/niwantha33/zephyr-eclipse-workbench-public/issues)**
 
 ## Community source snapshot
 
 This repository starts with a fresh source snapshot, not the legacy update
 history. Source-rights review of that snapshot is still open; see the
-[finalise gates](docs/FINALISE_GATES.md). No community release or update channel is available yet. First publication
-requires a fresh qualified build and explicit maintainer approval. Do not obtain an
+[finalise gates](docs/FINALISE_GATES.md). The public repository has a v1.3.0 development prerelease; the automatic p2
+channel is not yet verified. First channel publication requires a fresh qualified
+build and explicit maintainer approval. Do not obtain an
 installer or configure a token for the former repository using these instructions.
+See [public build and update automation](docs/PUBLIC_REPOSITORY_AUTOMATION.md).
 
 ## Installation direction — one HTTPS link
 
@@ -45,8 +47,8 @@ select **Zephyr Eclipse Workbench**, and complete Eclipse's normal licence/trust
 review. No manual ZIP/archive download, GitHub login, token, Maven build or
 repository checkout should be required for this path.
 
-The proposed public site location is
-`https://niwantha33.github.io/zephyr-eclipse-workbench-community/updates/`.
+The public update site location is
+`https://niwantha33.github.io/zephyr-eclipse-workbench-public/updates/`.
 **Do not treat this as a working installer URL yet.** The future community `updates` branch will contain versioned p2 artifacts; an
 anonymously accessible Eclipse-installable public site at this URL has **not
 been verified**. The [development-preview installation guide](docs/FRESH_INSTALL.md)
@@ -258,7 +260,7 @@ source-backed workflow with environment-specific qualification still required;
 **Limited** means constrained inputs, evidence, or integration; **Partial**
 uses the authoritative [trace-analysis status](docs/TRACE_ANALYSIS_CAPABILITIES.md).
 For the larger searchable catalogue, see the
-[feature website](https://niwantha33.github.io/zephyr-eclipse-workbench-community/)
+[feature website](https://niwantha33.github.io/zephyr-eclipse-workbench-public/)
 ([publication setup](docs/MARKETING_SITE.md)).
 
 | Capability | What the workbench provides | Scope | Guide |
@@ -290,7 +292,7 @@ a temporary workaround for development previews; they must not be presented
 as the final user experience.
 
 1. Install [Eclipse IDE for Embedded C/C++ Developers](https://www.eclipse.org/downloads/packages/) on Windows x64, with its required Java runtime.
-2. **Temporary preview path only:** open [GitHub Releases](https://github.com/niwantha33/zephyr-eclipse-workbench-community/releases), read that release's `START_HERE` instructions and download the asset ending in `_p2.zip` (not GitHub's source-code ZIP).
+2. **Temporary preview path only:** open [GitHub Releases](https://github.com/niwantha33/zephyr-eclipse-workbench-public/releases), read that release's `START_HERE` instructions and download the asset ending in `_p2.zip` (not GitHub's source-code ZIP).
 3. In Eclipse choose **Help → Install New Software → Add → Archive**, select that `_p2.zip` without extracting it, finish the licence/trust review and restart Eclipse.
 4. Choose **Zephyr → Set Up Zephyr** to prepare the managed toolchain and first workspace.
 5. Create a project with **File → New → Other → Zephyr → Zephyr Project**, or import one with **File → Import → Zephyr → Existing Zephyr Application**.
@@ -393,8 +395,8 @@ see [licensing guidance](docs/LICENSING.md) and [third-party notices](THIRD_PART
 
 Bug reports, documentation, hardware evidence and focused pull requests are
 welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and use
-[Issues](https://github.com/niwantha33/zephyr-eclipse-workbench-community/issues)
-or [Pull Requests](https://github.com/niwantha33/zephyr-eclipse-workbench-community/pulls).
+[Issues](https://github.com/niwantha33/zephyr-eclipse-workbench-public/issues)
+or [Pull Requests](https://github.com/niwantha33/zephyr-eclipse-workbench-public/pulls).
 
 ## Not supported
 

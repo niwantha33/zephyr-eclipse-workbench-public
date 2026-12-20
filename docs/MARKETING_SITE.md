@@ -26,17 +26,20 @@ labelled as such; it is not an installed-UI screenshot.
 
 ## Publish to GitHub Pages
 
-The workflow [pages.yml](../.github/workflows/pages.yml) deploys the full
-`docs/` folder on relevant changes to `main`, or via a manual dispatch.
+The workflow [pages.yml](../.github/workflows/pages.yml) validates marketing changes on PRs and main. The qualified automatic
+publisher calls it after activating the immutable p2 channel and publishing
+its matching release. Manual dispatch is recovery-only and still requires
+an exact current-source channel. Only curated marketing assets and the
+verified p2 site are deployed, not the full `docs/` tree.
 
 One-time owner action **if GitHub Pages is not enabled**:
 open repository **Settings → Pages → Build and deployment → Source →
 GitHub Actions**, then run the **Publish marketing website** workflow.
 The intended public URL is:
-https://niwantha33.github.io/zephyr-eclipse-workbench-community/
+https://niwantha33.github.io/zephyr-eclipse-workbench-public/
 
-If the repository already uses **Deploy from a branch → main /docs**, this
-page can also be served by that source; keep one deployment mode configured.
+Use **GitHub Actions**, not branch deployment, so the curated website and
+qualified p2 bytes are deployed together.
 The connector available during authoring cannot read or change Pages settings,
 so the live site must not be claimed as verified until a successful Pages run
 and public URL check.

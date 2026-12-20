@@ -33,7 +33,7 @@ public final class UpdateConnection extends Dialog {
         var body = new Composite(area, SWT.NONE);
         body.setLayout(new GridLayout(1, false));
         var text = new Label(body, SWT.WRAP);
-        text.setText("Private updates: niwantha33/zephyr-eclipse-workbench-community\n"
+        text.setText("Workbench updates: niwantha33/zephyr-eclipse-workbench-public\n"
                 + "Use a fine-grained GitHub token with Contents: read access to this repository only.\n"
                 + "The token is encrypted in Eclipse secure storage. Never paste it into chat or source files.\n"
                 + "Leave the field empty to retain an existing saved token.");
@@ -42,7 +42,7 @@ public final class UpdateConnection extends Dialog {
         token.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         token.setTextLimit(4096);
         publicAccess = new Button(body, SWT.CHECK);
-        publicAccess.setText("Use public access without a token (only after the repository is public)");
+        publicAccess.setText("Use public access without a token");
         automatic = new Button(body, SWT.CHECK);
         automatic.setText("Check at startup and every six hours while Eclipse is open");
         automatic.setSelection(Activator.getDefault().getPreferenceStore().getBoolean(AUTO));

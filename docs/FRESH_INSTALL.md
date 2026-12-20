@@ -4,8 +4,9 @@ This guide describes the Windows x64 development preview. The download is an
 Eclipse plug-in archive, not a standalone Windows installer. Eclipse, Zephyr SDKs,
 probe software and Trace Compass are separate components.
 
-**Community availability:** no community installer has been released. These steps
-apply only after a fresh community package has passed qualification and is published.
+**Public availability:** v1.3.0 is a development prerelease. A qualified public
+p2 archive and automatic update channel must be independently verified before
+these installation steps can be treated as available.
 Do not download a historical package from the private archive.
 
 ## 1. Install Eclipse first
@@ -22,8 +23,12 @@ follow that Eclipse package's Java requirement using an open-source JDK.
 
 ## 2. Install the Workbench plug-in second
 
-1. Open this repository's [GitHub Releases](https://github.com/niwantha33/zephyr-eclipse-workbench-community/releases).
+1. Open this repository's [GitHub Releases](https://github.com/niwantha33/zephyr-eclipse-workbench-public/releases).
 2. Read `START_HERE.md`, then download the asset whose name ends in `_p2.zip`.
+   If no qualified `_p2.zip` is available, wait for the first approved channel publication.
+   Existing installations built for the former private repository need a one-time
+   installation of the new public-repository p2 archive before automatic checks
+   can use the new channel.
    GitHub's automatically generated **Source code** archives are for developers;
    they are not the installable plug-in.
 3. In Eclipse select **Help > Install New Software > Add > Archive**.

@@ -18,6 +18,12 @@ on:
       - docs/marketing-icon.svg
       - .github/workflows/pages.yml
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      qualified_publisher:
+        description: Called only after successful qualified channel publication
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,7 +79,7 @@ jobs:
   publish:
     name: Deploy GitHub Pages
     # Owner opt-in after REL-06; validation still runs in private development.
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'niwantha33/zephyr-eclipse-workbench-community' && toJSON(github.event.repository.private) == 'false' && vars.ZEW_PUBLICATION_APPROVED == 'true' }}
+    if: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && inputs.qualified_publisher == true)) && github.ref == 'refs/heads/main' && github.repository == 'niwantha33/zephyr-eclipse-workbench-public' && toJSON(github.event.repository.private) == 'false' && vars.ZEW_PUBLICATION_APPROVED == 'true' }}
     needs: validate
     runs-on: ubuntu-latest
     permissions:

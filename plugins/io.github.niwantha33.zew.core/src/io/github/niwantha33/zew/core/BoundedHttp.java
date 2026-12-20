@@ -44,7 +44,7 @@ public final class BoundedHttp {
                         case 200 -> response.body();
                         case 401 -> throw new IOException("GitHub rejected the update credential. Configure a valid repository read-only token.");
                         case 403 -> throw new IOException("GitHub denied update access or its request limit was reached. Check repository permissions and retry later.");
-                        case 404 -> throw new IOException("Private update channel is unavailable. Check repository read access and whether a release has been published.");
+                        case 404 -> throw new IOException("Workbench update channel is unavailable. Check repository read access and whether a release has been published.");
                         default -> throw new IOException("Update server returned HTTP " + response.statusCode() + ". No redirect or error content was installed.");
                     };
                 } catch (TimeoutException pending) { /* Keep checking cancellation while headers/body arrive. */ }
