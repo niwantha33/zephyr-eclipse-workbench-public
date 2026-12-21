@@ -18,9 +18,9 @@ public final class TraceCompassIntegrationSmoke {
         var view = page.showView("io.github.niwantha33.zew.ui.traceCompassIntegration");
         try {
             var type = view.getClass();
-            var perspectiveField = type.getDeclaredField("nativePerspective");
-            perspectiveField.setAccessible(true);
-            var button = (Button) perspectiveField.get(view);
+            var browserField = type.getDeclaredField("browser");
+            browserField.setAccessible(true);
+            var browser = (org.eclipse.swt.browser.Browser) browserField.get(view);
             // In Eclipse the perspective alone is insufficient: a usable
             // CTF reader bundle must also be installed and resolvable.
             var bridge = org.eclipse.core.runtime.Platform.getBundle(
@@ -50,15 +50,32 @@ public final class TraceCompassIntegrationSmoke {
                 throw new AssertionError("Native Trace Compass must receive the CTF directory");
             // Passive smoke never calls open: that would link into the workspace.
 
-            if (button.isEnabled() != installed)
-                throw new AssertionError("Tracing perspective must reflect installed plug-ins, "
-                        + "not a bundled dependency or an assumed installation");
-            var installField = type.getDeclaredField("installInEclipse");
-            installField.setAccessible(true);
-            var installButton = (Button) installField.get(view);
-            if (!installButton.getText().contains("Install Trace Compass")
-                    || installButton.isEnabled() == installed)
-                throw new AssertionError("Native p2 install must be offered only when Trace Compass is absent");
+            if (browser != null) {
+                var ready = type.getDeclaredField("browserReady");
+                ready.setAccessible(true);
+                long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+                var display = browser.getDisplay();
+                while (!ready.getBoolean(view) && System.nanoTime() < deadline) {
+                    if (!display.readAndDispatch()) Thread.sleep(10);
+                }
+                if (!ready.getBoolean(view)) throw new AssertionError("Trace Compass guide did not load");
+                Object matches = browser.evaluate("return document.querySelector('[data-action=native]').disabled === "
+                        + (!installed) + " && document.querySelector('[data-action=install]').disabled === "
+                        + installed + " && document.querySelector('[data-action=inspect]').disabled");
+                if (!Boolean.TRUE.equals(matches))
+                    throw new AssertionError("Trace Compass guide action states do not match installation");
+            } else {
+                var perspectiveField = type.getDeclaredField("nativePerspective");
+                perspectiveField.setAccessible(true);
+                var button = (Button) perspectiveField.get(view);
+                var installField = type.getDeclaredField("installInEclipse");
+                installField.setAccessible(true);
+                var installButton = (Button) installField.get(view);
+                if (button == null || button.isEnabled() != installed || installButton == null
+                        || !installButton.getText().contains("Install Trace Compass")
+                        || installButton.isEnabled() == installed)
+                    throw new AssertionError("Native fallback action states do not match installation");
+            }
             // Regression: the reported C:\\eclipse\\trace-compass path was a
             // directory, not an executable. Never send it to the Python bridge
             // and misreport the validated CTF as a viewer failure.
@@ -78,11 +95,13 @@ public final class TraceCompassIntegrationSmoke {
             } finally {
                 java.nio.file.Files.deleteIfExists(folder);
             }
-            var nativeFallbackField = type.getDeclaredField("inspectWorkbench");
-            nativeFallbackField.setAccessible(true);
-            var fallback = (Button) nativeFallbackField.get(view);
-            if (fallback.isEnabled() || !fallback.getText().contains("Workbench"))
-                throw new AssertionError("Native CTF viewer must be visible but not load until a trace is selected");
+            if (browser == null) {
+                var nativeFallbackField = type.getDeclaredField("inspectWorkbench");
+                nativeFallbackField.setAccessible(true);
+                var fallback = (Button) nativeFallbackField.get(view);
+                if (fallback.isEnabled() || !fallback.getText().contains("Workbench"))
+                    throw new AssertionError("Native CTF viewer must remain disabled until a trace is selected");
+            }
             var classify = type.getDeclaredMethod("classifyHandoff",
                     String.class, int.class, boolean.class);
             classify.setAccessible(true);
@@ -110,16 +129,13 @@ public final class TraceCompassIntegrationSmoke {
                     throw new AssertionError("Invalid Trace Compass bridge state must fail closed");
             }
             // Do NOT click: smoke must not open a wizard or download software.
-            var installation = type.getDeclaredField("installation");
+            var installation = type.getDeclaredField("installationMessage");
             installation.setAccessible(true);
-            var label = (Label) installation.get(view);
-            if (label.getText().isBlank() || !label.getText().contains(
-                    installed ? "INSTALLED" : "NOT INSTALLED"))
+            if (!((String) installation.get(view)).contains(installed ? "INSTALLED" : "NOT INSTALLED"))
                 throw new AssertionError("Trace Compass state must be explained without probing");
-            var statusField = type.getDeclaredField("status");
+            var statusField = type.getDeclaredField("operationMessage");
             statusField.setAccessible(true);
-            var status = (Label) statusField.get(view);
-            if (!status.getText().equals("No Trace Compass operation started."))
+            if (!"No Trace Compass operation started.".equals(statusField.get(view)))
                 throw new AssertionError("Opening integration must remain passive");
             var jobField = type.getDeclaredField("handoff");
             jobField.setAccessible(true);
