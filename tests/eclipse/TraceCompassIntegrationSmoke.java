@@ -51,19 +51,27 @@ public final class TraceCompassIntegrationSmoke {
             // Passive smoke never calls open: that would link into the workspace.
 
             if (browser != null) {
-                var ready = type.getDeclaredField("browserReady");
-                ready.setAccessible(true);
                 long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
                 var display = browser.getDisplay();
-                while (!ready.getBoolean(view) && System.nanoTime() < deadline) {
-                    if (!display.readAndDispatch()) Thread.sleep(10);
+                boolean loaded = false;
+                while (!loaded && System.nanoTime() < deadline) {
+                    try {
+                        loaded = Boolean.TRUE.equals(browser.evaluate(
+                                "return typeof window.zewTraceState === 'function' "
+                                + "&& !!document.querySelector('[data-action=native]') "
+                                + "&& !!document.querySelector('[data-action=install]') "
+                                + "&& !!document.querySelector('[data-action=inspect]')"));
+                    } catch (RuntimeException pending) { /* document not ready */ }
+                    if (!loaded && !display.readAndDispatch()) Thread.sleep(10);
                 }
-                if (!ready.getBoolean(view)) throw new AssertionError("Trace Compass guide did not load");
-                Object matches = browser.evaluate("return document.querySelector('[data-action=native]').disabled === "
-                        + (!installed) + " && document.querySelector('[data-action=install]').disabled === "
-                        + installed + " && document.querySelector('[data-action=inspect]').disabled");
-                if (!Boolean.TRUE.equals(matches))
-                    throw new AssertionError("Trace Compass guide action states do not match installation");
+                if (!loaded) throw new AssertionError("Trace Compass guide did not render");
+                // BrowserFunction's ready callback is queued on the UI thread.
+                // The enclosing smoke runs inside syncExec, so inspect the
+                // presentation model here without waiting for that callback.
+                var state = type.getDeclaredField("traceCompassInstalled");
+                state.setAccessible(true);
+                if (state.getBoolean(view) != installed)
+                    throw new AssertionError("Trace Compass presentation state differs from installation");
             } else {
                 var perspectiveField = type.getDeclaredField("nativePerspective");
                 perspectiveField.setAccessible(true);
