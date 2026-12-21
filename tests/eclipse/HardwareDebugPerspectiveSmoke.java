@@ -34,7 +34,7 @@ public final class HardwareDebugPerspectiveSmoke {
             requireView(page, "org.eclipse.debug.ui.ExpressionView", "old Hardware Debug layout");
             requireView(page, "io.github.niwantha33.zew.ui.socRegisters", "old Hardware Debug layout");
             requireView(page, "io.github.niwantha33.zew.ui.zephyrThreads", "old Hardware Debug layout");
-            if (page.findView("org.eclipse.debug.ui.BreakpointView") != null)
+            if (page.findViewReference("org.eclipse.debug.ui.BreakpointView") != null)
                 throw new IllegalStateException(
                         "Old Hardware Debug layout must not gain a Breakpoints view.");
             System.out.println("PASS HARDWARE DEBUG LAYOUT: old layout unchanged (Debug, Variables, Watch, SVD explorer, no Breakpoints)");
@@ -60,7 +60,8 @@ public final class HardwareDebugPerspectiveSmoke {
     }
 
     private static void requireView(IWorkbenchPage page, String viewId, String layout) {
-        if (page.findView(viewId) == null)
+        // Inactive tabs can have a view reference before SWT creates the view.
+        if (page.findViewReference(viewId) == null)
             throw new IllegalStateException(layout + " is missing view " + viewId + ".");
     }
 }
