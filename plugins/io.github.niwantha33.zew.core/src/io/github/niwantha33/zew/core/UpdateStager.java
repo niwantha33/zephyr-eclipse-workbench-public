@@ -20,7 +20,10 @@ public final class UpdateStager {
     }
     public Path stage(ReleaseManifest release, Path cache, Fetch fetch, BooleanSupplier cancelled,
             Consumer<String> progress) throws IOException, InterruptedException {
-        cache = checkedCache(cache, true);
+        Files.createDirectories(cache);
+        cache = cache.toAbsolutePath().normalize();
+        if (Files.isSymbolicLink(cache) || !cache.equals(cache.toRealPath()))
+            throw new IOException("Unsafe update cache directory.");
         Path staging = Files.createTempDirectory(cache, "download-");
         boolean complete = false;
         try {
@@ -56,7 +59,9 @@ public final class UpdateStager {
             BooleanSupplier cancelled) throws IOException {
         if (cancelled.getAsBoolean()) throw new InterruptedIOException("Update cancelled.");
         if (!Files.exists(cache, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return java.util.Optional.empty();
-        cache = checkedCache(cache, false);
+        cache = cache.toAbsolutePath().normalize();
+        if (Files.isSymbolicLink(cache) || !Files.isDirectory(cache) || !cache.equals(cache.toRealPath()))
+            throw new IOException("Unsafe update cache directory.");
         String prefix = "ready-" + release.version() + "-";
         var expected = new java.util.HashMap<String, ReleaseManifest.Artifact>();
         for (var artifact : release.artifacts()) expected.put(artifact.path(), artifact);
@@ -103,25 +108,6 @@ public final class UpdateStager {
             }
         }
         return java.util.Optional.empty();
-    }
-
-    /** Resolve Windows short-name aliases while rejecting links and junctions. */
-    private static Path checkedCache(Path requested, boolean create) throws IOException {
-        Path absolute = requested.toAbsolutePath().normalize();
-        Path current = absolute.getRoot();
-        if (current == null) throw new IOException("Unsafe update cache directory.");
-        for (Path part : absolute) {
-            current = current.resolve(part);
-            if (create && !Files.exists(current, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-                try { Files.createDirectory(current); }
-                catch (java.nio.file.FileAlreadyExistsException concurrent) { /* validate below */ }
-            }
-            var attributes = Files.readAttributes(current, java.nio.file.attribute.BasicFileAttributes.class,
-                    java.nio.file.LinkOption.NOFOLLOW_LINKS);
-            if (attributes.isSymbolicLink() || attributes.isOther() || !attributes.isDirectory())
-                throw new IOException("Unsafe update cache directory.");
-        }
-        return absolute.toRealPath();
     }
 
     public static String sha256(byte[] bytes) {

@@ -237,7 +237,7 @@ public final class SetupTests {
     }
 
     public static void main(String[] args) throws Exception {
-        Path root = Files.createTempDirectory("setup Ω ");
+        Path root = Files.createTempDirectory("setup Ω ").toRealPath();
         try {
             checkProjectToolPath(root);
             checkManagedProcessEnvironment();
