@@ -67,8 +67,8 @@ public final class ZephyrMemoryProfileSmoke {
         render.invoke(view, parse.invoke(null,
                 header(0, false, true, "0", "", "", "", noEvents, "")), null);
         check(status.getText().equals(noEvents) && table.getItemCount() == 0
-                && summary.getText().isEmpty() && !imbalance.isVisible()
-                && !incomplete.isVisible(), "empty trace shows EXACT required no-events message without chart");
+                && summary.getText().isEmpty() && !imbalance.getVisible()
+                && !incomplete.getVisible(), "empty trace shows EXACT required no-events message without chart");
 
         String balance = "Trace ends with 2 outstanding allocations (200 bytes). "
                 + "This may indicate a leak or may simply mean the allocations are long-lived. "
@@ -88,13 +88,13 @@ public final class ZephyrMemoryProfileSmoke {
                 && table.getItem(0).getText(2).equals("3")
                 && table.getItem(0).getText(3).equals("500"),
                 "pool table shows five allocs, three frees and peak 500 bytes");
-        check(imbalance.isVisible() && imbalance.getText().equals(balance)
-                && !incomplete.isVisible(), "complete imbalance disclaimer exact, not called a leak");
+        check(imbalance.getVisible() && imbalance.getText().equals(balance)
+                && !incomplete.getVisible(), "complete imbalance disclaimer exact, not called a leak");
 
         render.invoke(view, parse.invoke(null, header(8, true, true, "2", "200", "500",
                 "5000", "Trace is incomplete; outstanding allocation imbalance cannot be assessed.", "")
                 + "P\t" + b64("pool_A") + "\t5\t3\t2\t200\t500\n"), null);
-        check(!imbalance.isVisible() && incomplete.isVisible()
+        check(!imbalance.getVisible() && incomplete.getVisible()
                 && incomplete.getText().equals(
                     "Trace is incomplete; outstanding allocation imbalance cannot be assessed."),
                 "truncated trace removes imbalance line and shows incomplete state");
@@ -105,7 +105,7 @@ public final class ZephyrMemoryProfileSmoke {
                 + "S\t1\t1\t\n"), null);
         check(table.getItem(0).getText(3).equals("unavailable")
                 && summary.getText().contains("Observed peak: unavailable")
-                && diagnostics.isVisible() && diagnostics.getText().contains("No size was estimated"),
+                && diagnostics.getVisible() && diagnostics.getText().contains("No size was estimated"),
                 "native CTF without size never displays invented byte totals");
         window.getActivePage().hideView(view);
         System.out.println("PASS MEMORY PROFILE INSTALLED UI: view disposed cleanly");

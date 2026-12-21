@@ -282,7 +282,10 @@ def main():
     licence_results = []
     for label, board, soc, core in targets:
         target = select_target(rows, board, soc, core)
-        app = root / 'projects' / ('matrix ' + label + ' Ω')
+        # Zephyr's Windows metadata subprocess cannot reliably use a junction as
+        # its working directory. Build in a real ASCII directory; Unicode alias
+        # handling remains covered by the dedicated build_paths tests.
+        app = root / 'projects' / ('matrix-' + label)
         if label in ('adc-nrf', 'ti'):
             # Compile a real bundled peripheral diagnostic, not only an empty
             # Hello World firmware. It is never flashed by this CI matrix.
