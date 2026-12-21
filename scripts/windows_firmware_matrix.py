@@ -260,6 +260,11 @@ def main():
     cmake = installer.installed_executable(root, lock, 'cmake')
     ninja = installer.installed_executable(root, lock, 'ninja')
     env = installer.managed_environment(root, cmake, ninja, root / 'git/cmd/git.exe', env, root / 'sdk')
+    # Zephyr writes Kconfig filename lists using the child Python default encoding.
+    # Managed environment isolation removes inherited PYTHON* variables, so set
+    # UTF-8 explicitly for every west/CMake child, including Unicode paths.
+    env['PYTHONUTF8'] = '1'
+    env['PYTHONIOENCODING'] = 'utf-8'
     if str(competing_tools) in env['PATH'].split(os.pathsep):
         raise ValueError('Competing host tools leaked into the managed build PATH')
     env.update(ZEPHYR_BASE=(workspace / 'zephyr').as_posix(), ZEPHYR_TOOLCHAIN_VARIANT='zephyr',
