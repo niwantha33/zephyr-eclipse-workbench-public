@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 
@@ -23,6 +24,38 @@ _GUICONFIG = re.compile(
 _ROOT = re.compile(r'''\s*(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"']+))''')
 MAX_NINJA_TEXT = 256 * 1024
 _ALLOWED_TRISTATES = ("n", "m", "y")
+
+
+# CMake's Ninja generator moves long Windows commands into a generated
+# CMakeFiles/guiconfig-<hex>.bat, invoked with a content identifier.
+# Read the named wrapper as bounded text; never invoke cmd.exe or the wrapper.
+_WRAPPER = re.compile(
+    r'^\s*"?CMakeFiles[\\/](guiconfig-[0-9a-fA-F]{7,64}\.bat)"?\s+[0-9a-fA-F]{16}\s*$')
+_MAX_WRAPPER_BYTES = 256 * 1024
+
+
+def _expand_guiconfig_wrapper(commands, build):
+    if build is None:
+        return commands
+    matches = [_WRAPPER.fullmatch(line) for line in commands.splitlines()]
+    names = [match.group(1) for match in matches if match is not None]
+    if not names:
+        return commands
+    if len(names) != 1:
+        raise ValueError("Ambiguous generated guiconfig batch wrapper")
+    folder = Path(build) / "CMakeFiles"
+    wrapper = folder / names[0]
+    # Reject symlinks, Windows reparse points and non-regular files. Only
+    # the exact relative CMakeFiles filename returned by Ninja is accepted.
+    for path, expected in ((folder, stat.S_ISDIR), (wrapper, stat.S_ISREG)):
+        info = path.lstat()
+        if not expected(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+            raise ValueError("Unsafe generated guiconfig batch wrapper")
+    with wrapper.open("rb") as stream:
+        content = stream.read(_MAX_WRAPPER_BYTES + 1)
+    if len(content) > _MAX_WRAPPER_BYTES or b"\x00" in content:
+        raise ValueError("Invalid generated guiconfig batch wrapper")
+    return commands + "\n" + content.decode("utf-8-sig")
 
 
 def _environment_tokens(text: str) -> list[str]:
@@ -51,8 +84,9 @@ def _environment_tokens(text: str) -> list[str]:
     return output
 
 
-def _generated_environment(commands: str) -> tuple[dict[str, str], Path]:
+def _generated_environment(commands: str, build: Path | None = None) -> tuple[dict[str, str], Path]:
     """Recover only literal -E env pairs and Kconfig root, never a shell command."""
+    commands = _expand_guiconfig_wrapper(commands, build)
     for command in commands.splitlines():
         if "guiconfig.py" not in command or "-E env" not in command:
             continue
@@ -115,7 +149,7 @@ def _semantics_for_image(build: Path, ninja: Path | None, names: list[str],
         return {"state": "unavailable", "reason": "generated-command-too-large", "symbols": {}}
     selected_import_path = None
     try:
-        values, root = _generated_environment(result.stdout)
+        values, root = _generated_environment(result.stdout, build)
         zephyr = Path(values["srctree"]).resolve(strict=True)
         if not zephyr.is_dir():
             raise InputError("Selected Zephyr tree is not a directory")
