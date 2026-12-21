@@ -269,6 +269,10 @@ def main():
         raise ValueError('Competing host tools leaked into the managed build PATH')
     env.update(ZEPHYR_BASE=(workspace / 'zephyr').as_posix(), ZEPHYR_TOOLCHAIN_VARIANT='zephyr',
                ZEPHYR_SDK_INSTALL_DIR=(root / 'sdk').as_posix())
+    # Zephyr's BUILD_OUTPUT_META walks every active west project, including
+    # projects outside the selected board's module set. Populate the pinned
+    # manifest in this disposable CI workspace before collecting SPDX evidence.
+    run([python, '-m', 'west', 'update', '--narrow'], workspace, env)
     text = run([python, root / 'installer/hardware_catalog.py', '--zephyr', workspace / 'zephyr'], root, env, capture=True)
     rows = [line.split('\t') for line in text.splitlines() if len(line.split('\t')) == 7]
     targets = [('ti', 'lp_mspm0g3507', 'mspm0g3507', None),
