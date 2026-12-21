@@ -575,7 +575,7 @@ public final class ZephyrTraceConsoleView extends ViewPart {
         var shown = consoleLog.entries(filter == null ? "" : filter.getText(), selectedSources());
         if (consoleLog.size() == 0) {
             output.setText("Unified console is empty. Start UART capture, connect RTT, "
-                    + "or run Debug; received lines appear here with host receive time.\n");
+                    + "or run Debug. Times are host receive timestamps, not MCU timestamps.\n");
         } else if (shown.isEmpty()) {
             output.setText("No console lines match the current filter.\n");
         } else {

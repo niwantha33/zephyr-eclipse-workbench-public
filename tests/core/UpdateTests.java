@@ -138,7 +138,7 @@ public final class UpdateTests {
         rejects(IOException.class, () -> ReleaseManifest.parse(valid.replace("file.1.size=3", "file.1.size=9999999999")), "oversize payload rejected");
         rejects(IOException.class, () -> ReleaseManifest.parse(valid.replace("files=3", "files=999")), "file count bounded");
         rejects(IOException.class, () -> ReleaseManifest.parse("x".repeat(65537)), "manifest size bounded");
-        Path cache = Files.createTempDirectory("zew update space Ω-");
+        Path cache = Files.createTempDirectory("zew update space Ω-").toRealPath();
         try {
             var stager = new UpdateStager();
             var progress = new AtomicInteger();
@@ -148,6 +148,26 @@ public final class UpdateTests {
             rejects(IOException.class, () -> stager.stage(release, cache, file -> new byte[0], () -> false, text -> {}), "truncated file rejected");
             rejects(InterruptedIOException.class, () -> stager.stage(release, cache, file -> new byte[0], () -> true, text -> {}), "staging cancellation");
             try (var files = Files.list(cache)) { check(files.count()==1, "partial staging removed; verified release preserved"); }
+            // Directory symlinks may require additional privileges on Windows.
+            Path link = cache.resolve("cache-link");
+            boolean linked = false;
+            try {
+                Files.createSymbolicLink(link, ready);
+                linked = true;
+            } catch (UnsupportedOperationException | IOException unavailable) {
+                System.out.println("SKIP update cache symlink fixture: " + unavailable);
+            }
+            if (linked) {
+                try {
+                    rejects(IOException.class, () -> stager.stage(release, link,
+                            file -> new byte[0], () -> false, text -> {}),
+                            "symbolic-link cache rejected");
+                    rejects(IOException.class, () -> stager.findVerified(release, link, () -> false),
+                            "symbolic-link cache lookup rejected");
+                } finally {
+                    Files.deleteIfExists(link);
+                }
+            }
             verifyInterruptedUpdateRecovery(cache, stager, release, ready);
             check(stager.findVerified(release, cache, () -> false).orElseThrow().equals(ready),
                     "reuse verified previous site without downloading");
