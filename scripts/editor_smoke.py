@@ -32,7 +32,26 @@ parser.add_argument('--native-workbench', action='store_true', help='Also exerci
 args = parser.parse_args()
 eclipse = args.eclipse.resolve(); jdk = args.java_home.resolve()
 launcher = next((eclipse / 'plugins').glob('org.eclipse.equinox.launcher_*.jar'))
-run = lambda command: subprocess.run(list(map(str, command)), check=True, timeout=120)
+def run(command):
+    args = list(map(str, command))
+    native = 'zew.editor.smoke.workbench' in args
+    if not native:
+        return subprocess.run(args, check=True, timeout=120)
+    # Preserve a JVM thread dump if the native UI stalls in SWT/WebKit.
+    process = subprocess.Popen(args)
+    try:
+        code = process.wait(timeout=240)
+    except subprocess.TimeoutExpired:
+        if os.name == 'posix':
+            import signal
+            process.send_signal(signal.SIGQUIT)
+            time.sleep(3)
+        process.kill()
+        process.wait()
+        raise
+    if code:
+        raise subprocess.CalledProcessError(code, args)
+
 director = [str(jdk / 'bin/java'), '-jar', str(launcher), '-nosplash', '-application', 'org.eclipse.equinox.p2.director',
             '-destination', str(eclipse), '-profile', 'SDKProfile', '-roaming']
 # Bind the installed native smoke to the exact local candidate's feature

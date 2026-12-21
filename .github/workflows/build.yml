@@ -163,7 +163,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends gdb gdbserver
+          sudo apt-get install -y --no-install-recommends gdb gdbserver libwebkit2gtk-4.1-0
           mkdir -p "$RUNNER_TEMP/zew-eclipse"
           curl --fail --location --retry 3 \
             https://download.eclipse.org/eclipse/downloads/drops4/R-4.41-202608281142/eclipse-platform-4.41-linux-gtk-x86_64.tar.gz \
