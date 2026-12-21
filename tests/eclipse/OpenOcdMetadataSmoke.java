@@ -222,7 +222,7 @@ public final class OpenOcdMetadataSmoke {
                 else if (value[0].equals("PID")) descendant = ProcessHandle.of(Long.parseLong(value[1])).orElseThrow();
             }
             if (port == 0 || descendant == null) throw new AssertionError("Owned server fixture did not start");
-            owned = (AutoCloseable) constructor.newInstance(process, console.newMessageStream(), lease, launch, port, "openocd");
+            owned = (AutoCloseable) constructor.newInstance(process, console.newMessageStream(), lease, launch, port, "openocd", null);
             var pump = serverClass.getDeclaredMethod("startLogPump");
             pump.setAccessible(true);
             pump.invoke(owned);
