@@ -373,6 +373,14 @@ def main():
                     cwd=workspace, env=env, text=True, encoding='utf-8',
                     errors='replace', capture_output=True, timeout=60)
             if inspection.returncode:
+                commands = subprocess.run([str(ninja), '-t', 'commands', 'guiconfig'],
+                    cwd=build_arg, env=env, text=True, encoding='utf-8',
+                    errors='replace', capture_output=True, timeout=15)
+                print('Kconfig diagnostic: ninja exit', commands.returncode,
+                      'stdout lines', len(commands.stdout.splitlines()))
+                for line in commands.stdout.splitlines()[-5:]:
+                    print('Kconfig generated command:', line[:12000])
+                print('Kconfig diagnostic stderr:', commands.stderr[:1000])
                 raise ValueError('Real MSPM0 Kconfiglib probe failed: '
                                  + inspection.stdout.strip()[-1200:]
                                  + inspection.stderr.strip()[-300:])
