@@ -140,6 +140,26 @@ class KconfigSemanticTests(unittest.TestCase):
         self.assertEqual(values["KCONFIG_BINARY_DIR"], r"C:\Build Folder\zephyr\Kconfig")
         self.assertEqual(values["EDT_PICKLE"], r"C:\Build Folder\zephyr\edt.pickle")
 
+
+    def test_windows_cmake_batch_wrapper_preserves_exact_env(self):
+        wrapper = self.build / "CMakeFiles" / "guiconfig-0b59bc5.bat"
+        wrapper.parent.mkdir()
+        wrapper.write_text("@echo off\n" + self.commands() + "exit /b 0\n", encoding="utf-8")
+        invocation = r'CMakeFiles\guiconfig-0b59bc5.bat 92fca16fb453f3c0'
+        with mock.patch.object(semantic.subprocess, "run") as process:
+            values, root = semantic._generated_environment(invocation, self.build)
+            process.assert_not_called()
+        self.assertEqual(root, self.kroot)
+        self.assertEqual(values["srctree"], str(self.source))
+        with mock.patch.object(self, "commands", return_value=invocation):
+            report = self.enriched("CONFIG_GPIO=y\n")
+        self.assertEqual(report["semantic_validation"]["state"], "evaluated-without-blockers")
+        wrapper.write_bytes(b"x" * (256 * 1024 + 1))
+        with self.assertRaises(ValueError):
+            semantic._generated_environment(invocation, self.build)
+        with self.assertRaises(InputError):
+            semantic._generated_environment(r'..\CMakeFiles\guiconfig-0b59bc5.bat 92fca16fb453f3c0', self.build)
+
     def test_selected_zephyr_kconfig_helper_import_is_scoped_to_evaluation(self):
         # Zephyr's Kconfiglib imports kconfigfunctions dynamically from the
         # selected checkout at Kconfig() time, not necessarily module load time.

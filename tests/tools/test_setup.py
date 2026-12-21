@@ -176,7 +176,8 @@ class SetupTests(unittest.TestCase):
 
     def test_pinned_profile_and_all_licence_records(self):
         lock = self.lock(); setup.validate_lock(lock)
-        self.assertEqual(len(lock['packages']), 32)
+        self.assertEqual(len(lock['packages']), 33)
+        self.assertEqual(next(p['version'] for p in lock['packages'] if p['name'] == 'anytree'), '2.13.0')
         self.assertTrue(all(not p['mandatory_fees'] for p in lock['packages']))
         self.assertEqual({p['name'] for p in lock['packages']} & {'pylink-square'}, set())
 

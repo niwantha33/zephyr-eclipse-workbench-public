@@ -51,6 +51,14 @@ public final class HardwareStudioSmoke {
         throw new AssertionError("Installed Hardware Studio browser did not render its offline DOM");
     }
 
+    // WebKitGTK cannot synchronously call a BrowserFunction from evaluate().
+    // Exercise the identical Java handler directly for authorization checks.
+    private static Object action(org.eclipse.ui.IViewPart view, String name, String path) throws Exception {
+        var handler = view.getClass().getDeclaredMethod("handleBrowserAction", Object[].class);
+        handler.setAccessible(true);
+        return handler.invoke(view, (Object) new Object[] {name, path});
+    }
+
     private static Object eval(Browser browser, String expression) {
         return browser.evaluate("return " + expression + ";");
     }
@@ -90,7 +98,7 @@ public final class HardwareStudioSmoke {
                 + ".getAttribute('aria-label').includes(' — unknown — ')")),
                 "unknown status remains visible and explicitly labelled");
 
-        check("QUEUED".equals(eval(web, "window.zewHardwareAction('focus','/leds/led0')")),
+        check("QUEUED".equals(action(view, "focus", "/leds/led0")),
                 "exact observed node is accepted for focus");
         awaitDocument(web,
                 "document.getElementById('detail').textContent.includes('/leds/led0')"
@@ -100,12 +108,12 @@ public final class HardwareStudioSmoke {
                 "resolved reference and historical source restriction survive focus navigation");
         check("/leds/led0".equals(field(view, "focus")), "native focus follows verified node");
         for (String action : List.of("flash", "debug", "writeRegister", "openUrl")) {
-            check("DENIED".equals(eval(web, "window.zewHardwareAction('" + action + "','/leds/led0')")),
+            check("DENIED".equals(action(view, action, "/leds/led0")),
                     "bridge rejects unsupported host operation: " + action);
         }
-        check("DENIED".equals(eval(web, "window.zewHardwareAction('focus','/not-observed')")),
+        check("DENIED".equals(action(view, "focus", "/not-observed")),
                 "bridge rejects unknown node");
-        check("DENIED".equals(eval(web, "window.zewHardwareAction('refresh','../other-project')")),
+        check("DENIED".equals(action(view, "refresh", "../other-project")),
                 "bridge rejects arbitrary refresh argument");
 
         // Replace the synthetic observation with unavailable evidence, just
@@ -121,7 +129,7 @@ public final class HardwareStudioSmoke {
                 "unavailable evidence clears nodes and disables navigation");
         check(field(view, "snapshot") == empty, "native view discarded previous observation");
         for (String action : List.of("focus", "source", "graph", "topology")) {
-            check("DENIED".equals(eval(web, "window.zewHardwareAction('" + action + "','/leds/led0')")),
+            check("DENIED".equals(action(view, action, "/leds/led0")),
                     "previously observed node is rejected after evidence is cleared: " + action);
         }
         System.out.println("PASS installed Hardware Studio evidence transition: status, resolved links and revoked navigation");
@@ -155,9 +163,9 @@ public final class HardwareStudioSmoke {
                     if (!display.readAndDispatch()) Thread.sleep(15);
                 }
                 check(shown, "source-only project can edit overlay before the first build");
-                check("DENIED".equals(eval(browser, "window.zewHardwareAction('overlay','../file')")),
+                check("DENIED".equals(action(view, "overlay", "../file")),
                         "overlay bridge denies arbitrary paths");
-                check("QUEUED".equals(eval(browser, "window.zewHardwareAction('overlay','')")),
+                check("QUEUED".equals(action(view, "overlay", "")),
                         "fixed overlay action accepted for source-only project");
             } else {
                 var overlayButton = (org.eclipse.swt.widgets.Button) field(view, "fallbackOverlay");
@@ -351,9 +359,9 @@ public final class HardwareStudioSmoke {
                 if (!web.getDisplay().readAndDispatch()) Thread.sleep(15);
             }
             check(ready, "unsupported or missing board does not fabricate package pins");
-            check("DENIED".equals(eval(web, "window.zewHardwareAction('configuration','/soc/uart@4000')")),
+            check("DENIED".equals(action(view, "configuration", "/soc/uart@4000")),
                     "configuration return rejects an unobserved node and missing project/build");
-            check("DENIED".equals(eval(web, "window.zewHardwareAction('configuration','../other-project')")),
+            check("DENIED".equals(action(view, "configuration", "../other-project")),
                     "configuration return rejects an arbitrary path");
         }
         page.hideView(physical);

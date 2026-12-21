@@ -20,6 +20,13 @@ public final class ConfigurationStudioVisualSmoke {
         return f.get(object);
     }
 
+    // WebKitGTK cannot synchronously invoke SWT BrowserFunction from evaluate().
+    private static Object action(org.eclipse.ui.IViewPart view, String name, String value) throws Exception {
+        var method = view.getClass().getDeclaredMethod("visualAction", Object[].class);
+        method.setAccessible(true);
+        return method.invoke(view, (Object) new Object[] {name, value});
+    }
+
     private static boolean loaded(Browser browser) {
         try {
             return Boolean.TRUE.equals(browser.evaluate(
@@ -59,35 +66,25 @@ public final class ConfigurationStudioVisualSmoke {
         check(Boolean.TRUE.equals(browser.evaluate(
                 "return document.querySelectorAll('[data-section]').length === 4;")),
                 "four focused navigation sections");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('execute','delete source');")),
+        check("DENIED".equals(action(view, "execute", "delete source")),
                 "unexpected command rejected");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('theme','javascript:bad');")),
+        check("DENIED".equals(action(view, "theme", "javascript:bad")),
                 "invalid theme rejected");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('request','CONFIG_GPIO=y');")),
+        check("DENIED".equals(action(view, "request", "CONFIG_GPIO=y")),
                 "no-project source mutation always denied");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('focus-symbol','CONFIG_GPIO');")),
+        check("DENIED".equals(action(view, "focus-symbol", "CONFIG_GPIO")),
                 "unknown project symbol deep-link always denied");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('inspect-kconfig','CONFIG_GPIO');")),
+        check("DENIED".equals(action(view, "inspect-kconfig", "CONFIG_GPIO")),
                 "no-project dependency analysis cannot be invented");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('hardware-focus','/soc/adc@1234');")),
+        check("DENIED".equals(action(view, "hardware-focus", "/soc/adc@1234")),
                 "unknown Devicetree path cannot be selected");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('pin-studio','');")),
+        check("DENIED".equals(action(view, "pin-studio", "")),
                 "no-project pin view request denied");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('pin-studio','../other-build');")),
+        check("DENIED".equals(action(view, "pin-studio", "../other-build")),
                 "arbitrary pin view path denied");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('pin-focus','/soc/adc@1234');")),
+        check("DENIED".equals(action(view, "pin-focus", "/soc/adc@1234")),
                 "unknown pin controller request denied");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('source-hardware','/soc/adc@1234');")),
+        check("DENIED".equals(action(view, "source-hardware", "/soc/adc@1234")),
                 "unverified hardware source navigation denied");
         check(Boolean.TRUE.equals(browser.evaluate(
                 "return document.getElementById('reviewDialog').hidden"
@@ -120,11 +117,9 @@ public final class ConfigurationStudioVisualSmoke {
                 + " && document.getElementById('checkPinConflicts').disabled"
                 + " && document.getElementById('workspace').textContent.includes('Not checked for this snapshot.');")),
                 "inline conflict summary remains unchecked and disabled without current evidence");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('pin-check','');")),
+        check("DENIED".equals(action(view, "pin-check", "")),
                 "direct pin scan bridge rejects missing project/build evidence");
-        check("DENIED".equals(browser.evaluate(
-                "return window.zewConfigurationAction('pin-check','../other-build');")),
+        check("DENIED".equals(action(view, "pin-check", "../other-build")),
                 "pin scan bridge rejects arbitrary input");
         check(browser.execute("document.getElementById('theme').click();"),
                 "theme command dispatch");

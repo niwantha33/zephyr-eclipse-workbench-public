@@ -22,7 +22,7 @@ public final class NativeReportExecutionProbe {
         // Preserve only the explicit environment inputs needed by native reports.
         Map<String, String> env = new LinkedHashMap<>();
         for (String key : new String[] {"PATH", "ZEPHYR_BASE", "ZEPHYR_SDK_INSTALL_DIR",
-                "ZEPHYR_TOOLCHAIN_VARIANT", "VIRTUAL_ENV"}) {
+                "ZEPHYR_TOOLCHAIN_VARIANT", "VIRTUAL_ENV", "PYTHONUTF8", "PYTHONIOENCODING"}) {
             String value = System.getenv(key);
             if (value != null && !value.isBlank()) env.put(key, value);
         }
@@ -32,6 +32,9 @@ public final class NativeReportExecutionProbe {
         for (var target : new NativeReportRunner.Target[] {
                 NativeReportRunner.Target.RAM, NativeReportRunner.Target.ROM}) {
             var result = runner.run(build, ninja, target, env, true, () -> false);
+            if (!result.state().equals("native-success"))
+                System.err.println("Native " + target.nativeName() + " exit=" + result.exitCode()
+                        + " output=" + result.untrustedOutput());
             check(result.state().equals("native-success") && result.exitCode() == 0
                     && !result.truncated() && result.before().equals(result.after())
                     && !result.untrustedOutput().isBlank(),

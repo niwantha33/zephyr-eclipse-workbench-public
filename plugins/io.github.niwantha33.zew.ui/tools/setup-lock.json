@@ -9,6 +9,28 @@
   "toolchain": "x86_64-zephyr-elf",
   "packages": [
     {
+      "name": "anytree",
+      "version": "2.13.0",
+      "file": "anytree-2.13.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/7b/98/f6aa7fe0783e42be3093d8ef1b0ecdc22c34c0d69640dfb37f56925cb141/anytree-2.13.0-py3-none-any.whl",
+      "size": 45077,
+      "sha256": "4cbcf10df36b1f1cba131b7e487ff3edafc9d6e932a3c70071b5b768bab901ff",
+      "license": "Apache-2.0",
+      "license_files": [
+        {
+          "path": "anytree-2.13.0.dist-info/licenses/LICENSE",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+        }
+      ],
+      "source": "https://pypi.org/project/anytree/2.13.0/",
+      "review": "approved-build-use",
+      "redistribution": "not bundled; upstream download only",
+      "commercial_use": "permitted under Apache-2.0",
+      "mandatory_fees": false,
+      "review_date": "2026-12-21",
+      "obligations": "Preserve upstream license and applicable NOTICE files when redistributing; identify modifications."
+    },
+    {
       "name": "attrs",
       "version": "26.1.0",
       "file": "attrs-26.1.0-py3-none-any.whl",

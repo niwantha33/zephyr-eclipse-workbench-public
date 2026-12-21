@@ -87,46 +87,7 @@ public final class HardwareStudioView extends ViewPart {
             // Exact, minimal command channel; there is no general file/URL/JS executor.
             new BrowserFunction(browser, "zewHardwareAction") {
                 @Override public Object function(Object[] arguments) {
-                    if (arguments == null || arguments.length != 2
-                            || !(arguments[0] instanceof String action)
-                            || !(arguments[1] instanceof String path))
-                        return "DENIED";
-                    if (!java.util.Set.of("refresh", "focus", "source", "graph", "theme", "topology", "configuration", "overlay").contains(action)
-                            || ("refresh".equals(action) && !path.isEmpty())
-                            || ("configuration".equals(action) && (!physical || project == null
-                                    || !project.isAccessible() || build == null || boardName.isBlank()
-                                    || profileName.isBlank()))
-                            || ("overlay".equals(action) && (physical || !path.isEmpty() || project == null
-                                    || !project.isAccessible()))
-                            || ("theme".equals(action) && !"dark".equals(path) && !"light".equals(path))
-                            || (!java.util.Set.of("theme", "refresh", "overlay").contains(action)
-                                    && verifiedNode(path) == null))
-                        return "DENIED";
-                    IProject actionProject = project;
-                    Path actionBuild = build;
-                    var actionSnapshot = snapshot;
-                    int actionGeneration = generation.get();
-                    browser.getDisplay().asyncExec(() -> {
-                        if (browser == null || browser.isDisposed()) return;
-                        if ("configuration".equals(action) && (actionGeneration != generation.get()
-                                || !java.util.Objects.equals(project, actionProject)
-                                || !java.util.Objects.equals(build, actionBuild)
-                                || snapshot != actionSnapshot || verifiedNode(path) == null)) return;
-                        switch (action) {
-                            case "refresh" -> refreshAfterBuild(project);
-                            case "focus" -> focus(path);
-                            case "source" -> openSource(path);
-                            case "graph" -> openClassicGraph(path);
-                            case "topology" -> openTopology(path);
-                            case "configuration" -> openConfiguration(path);
-                            case "overlay" -> {
-                                if (java.util.Objects.equals(project, actionProject)) openApplicationOverlay();
-                            }
-                            case "theme" -> theme = path;
-                            default -> { /* guarded above */ }
-                        }
-                    });
-                    return "QUEUED";
+                    return handleBrowserAction(arguments);
                 }
             };
             render(DtsGraphModel.unavailable(
@@ -153,6 +114,50 @@ public final class HardwareStudioView extends ViewPart {
         }
         contextSubscription = ZephyrViewContextHub.forWindow(getSite().getWorkbenchWindow())
                 .subscribe(this::onSelection);
+    }
+
+    private Object handleBrowserAction(Object[] arguments) {
+            if (arguments == null || arguments.length != 2
+                    || !(arguments[0] instanceof String action)
+                    || !(arguments[1] instanceof String path))
+                return "DENIED";
+            if (!java.util.Set.of("refresh", "focus", "source", "graph", "theme", "topology", "configuration", "overlay").contains(action)
+                    || ("refresh".equals(action) && !path.isEmpty())
+                    || ("configuration".equals(action) && (!physical || project == null
+                            || !project.isAccessible() || build == null || boardName.isBlank()
+                            || profileName.isBlank()))
+                    || ("overlay".equals(action) && (physical || !path.isEmpty() || project == null
+                            || !project.isAccessible()))
+                    || ("theme".equals(action) && !"dark".equals(path) && !"light".equals(path))
+                    || (!java.util.Set.of("theme", "refresh", "overlay").contains(action)
+                            && verifiedNode(path) == null))
+                return "DENIED";
+            IProject actionProject = project;
+            Path actionBuild = build;
+            var actionSnapshot = snapshot;
+            int actionGeneration = generation.get();
+            browser.getDisplay().asyncExec(() -> {
+                if (browser == null || browser.isDisposed()) return;
+                if ("configuration".equals(action) && (actionGeneration != generation.get()
+                        || !java.util.Objects.equals(project, actionProject)
+                        || !java.util.Objects.equals(build, actionBuild)
+                        || snapshot != actionSnapshot || verifiedNode(path) == null)) return;
+                switch (action) {
+                    case "refresh" -> refreshAfterBuild(project);
+                    case "focus" -> focus(path);
+                    case "source" -> openSource(path);
+                    case "graph" -> openClassicGraph(path);
+                    case "topology" -> openTopology(path);
+                    case "configuration" -> openConfiguration(path);
+                    case "overlay" -> {
+                        if (java.util.Objects.equals(project, actionProject)) openApplicationOverlay();
+                    }
+                    case "theme" -> theme = path;
+                    default -> { /* guarded above */ }
+                }
+            });
+            return "QUEUED";
+
     }
 
     /** Resolve the current profile while retaining source access for unconfigured projects. */

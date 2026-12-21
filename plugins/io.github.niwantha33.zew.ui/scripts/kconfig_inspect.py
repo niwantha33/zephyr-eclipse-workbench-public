@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import stat
 import subprocess
 import sys
 
@@ -24,16 +25,49 @@ _GUICONFIG_ARG = re.compile(
 _ROOT_ARG = re.compile(r'''\s*(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"']+))''')
 
 
+# CMake's Ninja generator moves long Windows commands into a generated
+# CMakeFiles/guiconfig-<hex>.bat, invoked with a content identifier.
+# Read the named wrapper as bounded text; never invoke cmd.exe or the wrapper.
+_WRAPPER = re.compile(
+    r'^\s*"?CMakeFiles[\\/](guiconfig-[0-9a-fA-F]{7,64}\.bat)"?\s+[0-9a-fA-F]{16}\s*$')
+_MAX_WRAPPER_BYTES = 256 * 1024
+
+
+def _expand_guiconfig_wrapper(commands, build):
+    if build is None:
+        return commands
+    matches = [_WRAPPER.fullmatch(line) for line in commands.splitlines()]
+    names = [match.group(1) for match in matches if match is not None]
+    if not names:
+        return commands
+    if len(names) != 1:
+        raise ValueError("Ambiguous generated guiconfig batch wrapper")
+    folder = Path(build) / "CMakeFiles"
+    wrapper = folder / names[0]
+    # Reject symlinks, Windows reparse points and non-regular files. Only
+    # the exact relative CMakeFiles filename returned by Ninja is accepted.
+    for path, expected in ((folder, stat.S_ISDIR), (wrapper, stat.S_ISREG)):
+        info = path.lstat()
+        if not expected(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+            raise ValueError("Unsafe generated guiconfig batch wrapper")
+    with wrapper.open("rb") as stream:
+        content = stream.read(_MAX_WRAPPER_BYTES + 1)
+    if len(content) > _MAX_WRAPPER_BYTES or b"\x00" in content:
+        raise ValueError("Invalid generated guiconfig batch wrapper")
+    return commands + "\n" + content.decode("utf-8-sig")
+
+
 def unwrap(token):
     return token[1:-1] if len(token) >= 2 and token[0] == token[-1] and token[0] in "'\"" else token
 
 
-def extract_command(output):
+def extract_command(output, build=None):
     """Extract the env and Kconfig root from Ninja's original guiconfig command.
 
     Use non-POSIX tokenisation: Windows paths contain literal backslashes.
     Never execute the extracted command; only its environment is read.
     """
+    output = _expand_guiconfig_wrapper(output, build)
     failures = []
     for line in output.splitlines():
         if "guiconfig.py" not in line:
@@ -172,7 +206,7 @@ def inspect(build, ninja, name, graph_json=False):
         [str(ninja), "-t", "commands", "guiconfig"],
         cwd=build, capture_output=True, text=True, encoding="utf-8",
         errors="replace", timeout=8, check=True)
-    values, kroot = extract_command(result.stdout)
+    values, kroot = extract_command(result.stdout, build)
     zephyr = Path(values["srctree"]).resolve()
     kconfiglib_path = zephyr / "scripts" / "kconfig"
     if not kconfiglib_path.is_dir():

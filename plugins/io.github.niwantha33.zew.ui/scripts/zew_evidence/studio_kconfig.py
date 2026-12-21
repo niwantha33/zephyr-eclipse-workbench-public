@@ -166,7 +166,7 @@ def inspect(build: Path, snippet: Path | None = None, symbol: str | None = None,
                 check=True, stdin=subprocess.DEVNULL)
             if len(result.stdout) > 256 * 1024:
                 raise InputError("Generated command exceeds inspection limit")
-            values, kroot = _generated_environment(result.stdout)
+            values, kroot = _generated_environment(result.stdout, directory)
             zephyr = Path(values["srctree"]).resolve(strict=True)
             import_path = zephyr / "scripts/kconfig"
             sys.path.insert(0, str(import_path))

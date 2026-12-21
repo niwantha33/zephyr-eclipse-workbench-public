@@ -113,6 +113,38 @@ class KconfigInspectionTests(unittest.TestCase):
             self.assertEqual(values[5], "GPIO && SOC_ADC")
             self.assertEqual(dotconfig.read_text(), "# CONFIG_ADC is not set\n")
 
+
+    def test_cmake_long_windows_command_wrapper_is_read_not_executed(self):
+        with tempfile.TemporaryDirectory(prefix="Kconfig root ") as directory:
+            root = Path(directory)
+            kroot = root / "Kconfig"
+            kroot.write_text('mainmenu "Test"\n', encoding="utf-8")
+            wrapper = root / "CMakeFiles" / "guiconfig-0b59bc5.bat"
+            wrapper.parent.mkdir()
+            wrapper.write_text(
+                '@echo off\ncmake -E env "srctree=source with spaces" '
+                '"KCONFIG_BINARY_DIR=build with spaces" EDT_PICKLE=generated '
+                f'python guiconfig.py "{kroot}"\nexit /b 0\n',
+                encoding="utf-8")
+            invocation = r'CMakeFiles\guiconfig-0b59bc5.bat 92fca16fb453f3c0'
+            before = wrapper.read_bytes()
+            with mock.patch.object(subprocess, "run") as process:
+                values, chosen = probe.extract_command(invocation, root)
+                process.assert_not_called()
+            self.assertEqual(chosen, kroot)
+            self.assertEqual(values["KCONFIG_BINARY_DIR"], "build with spaces")
+            self.assertEqual(wrapper.read_bytes(), before)
+            with self.assertRaises(ValueError):
+                probe.extract_command(invocation + "\n" + invocation, root)
+            with self.assertRaises(RuntimeError):
+                probe.extract_command(r'..\CMakeFiles\guiconfig-0b59bc5.bat 92fca16fb453f3c0', root)
+            wrapper.write_bytes(b"x" * (256 * 1024 + 1))
+            with self.assertRaises(ValueError):
+                probe.extract_command(invocation, root)
+            wrapper.unlink()
+            with self.assertRaises(OSError):
+                probe.extract_command(invocation, root)
+
     def test_invalid_symbol_rejected(self):
         with self.assertRaisesRegex(ValueError, "Invalid"):
             probe.inspect(Path("."), Path("ninja"), "../../etc/passwd")
