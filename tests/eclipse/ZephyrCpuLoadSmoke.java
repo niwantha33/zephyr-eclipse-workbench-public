@@ -30,7 +30,7 @@ public final class ZephyrCpuLoadSmoke {
         check(disclaimer.getText().equals("Derived from context-switch events. Not a hardware measurement."),
                 "exact disclaimer is always visible");
         check(field(view, "service") == null && field(view, "selectedTrace") == null
-                && field(view, "loadJob") == null && !banner.isVisible() && !table.isVisible()
+                && field(view, "loadJob") == null && !banner.getVisible() && !table.getVisible()
                 && status.getText().contains("No trace loaded"),
                 "open without CTF performs no analysis and shows no error");
         var guided = java.util.Arrays.stream(status.getParent().getChildren())
@@ -61,7 +61,7 @@ public final class ZephyrCpuLoadSmoke {
         var present = view.getClass().getDeclaredMethod("present", result, failure);
         present.setAccessible(true);
         present.invoke(view, cpu, null);
-        check(banner.isVisible() && !table.isVisible() && table.getItemCount() == 0
+        check(banner.getVisible() && !table.getVisible() && table.getItemCount() == 0
                 && status.getText().contains("CPU percentages are unavailable"),
                 "incomplete saved trace suppresses derived CPU percentages");
         Object noScheduler = result.getConstructor(Path.class, Path.class, String.class, boolean.class,
@@ -71,10 +71,10 @@ public final class ZephyrCpuLoadSmoke {
                         0L, 10000L, 0L, 10000L, 0, "partial", null, null,
                         List.of(), null, null);
         present.invoke(view, noScheduler, null);
-        check(!table.isVisible() && status.getText().contains("No scheduler events found"),
+        check(!table.getVisible() && status.getText().contains("No scheduler events found"),
                 "no scheduler events hide the table and show explicit reason");
         Table stateTable = (Table) field(view, "stateTable");
-        check(!stateTable.isVisible(), "no scheduler data never creates fake state rows");
+        check(!stateTable.getVisible(), "no scheduler data never creates fake state rows");
 
         Class<?> stateClass = bundle.loadClass(
                 "io.github.niwantha33.zew.ui.OfflineTraceAnalysisService$CpuStateInterval");
@@ -93,8 +93,8 @@ public final class ZephyrCpuLoadSmoke {
                         0L, 10000L, 0L, 10000L, 2, "partial", null, 0L,
                         List.of(validThread), 1000L, new BigDecimal("10"), List.of(scheduled));
         present.invoke(view, complete, null);
-        check(table.isVisible() && table.getItemCount() == 2
-                && stateTable.isVisible() && stateTable.getItemCount() == 1
+        check(table.getVisible() && table.getItemCount() == 2
+                && stateTable.getVisible() && stateTable.getItemCount() == 1
                 && stateTable.getItem(0).getText(1).equals("Scheduled (ISR-inclusive)"),
                 "complete CPU view distinguishes exclusive ISR and inclusive scheduler intervals");
         page.hideView(view);
