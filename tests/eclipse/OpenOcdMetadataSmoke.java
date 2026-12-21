@@ -169,7 +169,7 @@ public final class OpenOcdMetadataSmoke {
             process = new ProcessBuilder(System.getenv("ZEW_TEST_PYTHON"), "-u", "-c",
                     "import sys;sys.stdin.read(1);sys.exit(7)").start();
             owned = (AutoCloseable) constructor.newInstance(process, console.newMessageStream(),
-                    lease, launch, 3333, "openocd");
+                    lease, launch, 3333, "openocd", null);
             final var session = owned;
             var exit = process.onExit().thenAccept(exited -> {
                 try { onExit.invoke(session); }
@@ -222,7 +222,7 @@ public final class OpenOcdMetadataSmoke {
                 else if (value[0].equals("PID")) descendant = ProcessHandle.of(Long.parseLong(value[1])).orElseThrow();
             }
             if (port == 0 || descendant == null) throw new AssertionError("Owned server fixture did not start");
-            owned = (AutoCloseable) constructor.newInstance(process, console.newMessageStream(), lease, launch, port, "openocd");
+            owned = (AutoCloseable) constructor.newInstance(process, console.newMessageStream(), lease, launch, port, "openocd", null);
             var pump = serverClass.getDeclaredMethod("startLogPump");
             pump.setAccessible(true);
             pump.invoke(owned);

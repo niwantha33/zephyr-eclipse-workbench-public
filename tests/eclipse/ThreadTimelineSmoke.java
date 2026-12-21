@@ -124,7 +124,8 @@ public final class ThreadTimelineSmoke {
                 && cpuTable.getItem(0).getText(2).equals("60.00%")
                 && cpuTable.getItem(1).getText(2).equals("30.00%"),
                 "CPU tab shows descending scheduler-derived shares");
-        check(cpuWarning.isVisible() && cpuWarning.getText().contains("10.00%")
+        check(cpuWarning.getVisible() && !((org.eclipse.swt.layout.GridData) cpuWarning.getLayoutData()).exclude
+                && cpuWarning.getText().contains("10.00%")
                 && cpuMetrics.getText().contains("Idle time: 60.00%"),
                 "10% Unknown warning and separate idle share are visible");
         windowStart.setText("250000000");

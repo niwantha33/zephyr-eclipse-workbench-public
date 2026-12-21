@@ -51,7 +51,7 @@ public final class ZephyrContentionSmoke {
         var render = view.getClass().getDeclaredMethod("render", result, failure);
         render.setAccessible(true);
         render.invoke(view, partial, null);
-        check(incomplete.isVisible() && table.isVisible()
+        check(incomplete.getVisible() && table.getVisible()
                 && table.getItemCount() == 1
                 && table.getItem(0).getText(0).equals("Long wait")
                 && table.getItem(0).getText(3).equals("unknown")
@@ -60,7 +60,7 @@ public final class ZephyrContentionSmoke {
         Object empty = makeReport.newInstance(Path.of("saved"), Path.of("build"), false,
                 "", 1000L, true, 0, List.of());
         render.invoke(view, empty, null);
-        check(!table.isVisible() && status.getText().contains("No contention patterns detected"),
+        check(!table.getVisible() && status.getText().contains("No contention patterns detected"),
                 "empty findings hide table with explicit message");
         threshold.setText("500");
         check(field(view, "loadJob") == null, "editing a threshold without loaded trace is passive");

@@ -89,7 +89,7 @@ public final class TracepointPlotSmoke {
                 && statistics.getText().contains("Max: 30")
                 && statistics.getText().contains("Mean: 20"),
                 "three integer samples produce min/max/mean");
-        check(banner.isVisible(), "partial capture has an incomplete-trace banner");
+        check(banner.getVisible(), "partial capture has an incomplete-trace banner");
 
         selector.select(1);
         selector.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());

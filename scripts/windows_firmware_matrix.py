@@ -260,10 +260,19 @@ def main():
     cmake = installer.installed_executable(root, lock, 'cmake')
     ninja = installer.installed_executable(root, lock, 'ninja')
     env = installer.managed_environment(root, cmake, ninja, root / 'git/cmd/git.exe', env, root / 'sdk')
+    # Zephyr writes Kconfig filename lists using the child Python default encoding.
+    # Managed environment isolation removes inherited PYTHON* variables, so set
+    # UTF-8 explicitly for every west/CMake child, including Unicode paths.
+    env['PYTHONUTF8'] = '1'
+    env['PYTHONIOENCODING'] = 'utf-8'
     if str(competing_tools) in env['PATH'].split(os.pathsep):
         raise ValueError('Competing host tools leaked into the managed build PATH')
     env.update(ZEPHYR_BASE=(workspace / 'zephyr').as_posix(), ZEPHYR_TOOLCHAIN_VARIANT='zephyr',
                ZEPHYR_SDK_INSTALL_DIR=(root / 'sdk').as_posix())
+    # Zephyr's BUILD_OUTPUT_META walks every active west project, including
+    # projects outside the selected board's module set. Populate the pinned
+    # manifest in this disposable CI workspace before collecting SPDX evidence.
+    run([python, '-m', 'west', 'update', '--narrow'], workspace, env)
     text = run([python, root / 'installer/hardware_catalog.py', '--zephyr', workspace / 'zephyr'], root, env, capture=True)
     rows = [line.split('\t') for line in text.splitlines() if len(line.split('\t')) == 7]
     targets = [('ti', 'lp_mspm0g3507', 'mspm0g3507', None),
@@ -277,7 +286,10 @@ def main():
     licence_results = []
     for label, board, soc, core in targets:
         target = select_target(rows, board, soc, core)
-        app = root / 'projects' / ('matrix ' + label + ' Ω')
+        # Zephyr's Windows metadata subprocess cannot reliably use a junction as
+        # its working directory. Build in a real ASCII directory; Unicode alias
+        # handling remains covered by the dedicated build_paths tests.
+        app = root / 'projects' / ('matrix-' + label)
         if label in ('adc-nrf', 'ti'):
             # Compile a real bundled peripheral diagnostic, not only an empty
             # Hello World firmware. It is never flashed by this CI matrix.
